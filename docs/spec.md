@@ -96,6 +96,11 @@ Rides are compared by place, not by clock. See
   never split between two blocks.
 - **Unknown:** a place is unknown if the lap was over 25 m from the course, or not
   recorded there. Unknown stretches are dashed and never listed as a spot.
+- **Measuring:** dragging across the time-gap chart, or clicking a spot, outlines
+  that stretch on the map and shows the time lost there.
+- **Live gap:** each rider shows how long ago the leader was at the same place on
+  the same lap. The leader is the rider furthest along. There is no gap before the
+  start line, after a missing lap, or where the place is unknown.
 - A rider with no full lap of the course is named as not comparable.
 - Standing within 5 m for 5 s or longer counts as one place, so GPS wander adds no
   distance.
@@ -106,6 +111,7 @@ Rides are compared by place, not by clock. See
 | L2 | Swapping the two sides turns every loss into an equal gain. | property tests; Lean planned |
 | L3 | Comparing a lap with itself shows no loss anywhere. | property tests; Lean planned |
 | L4 | Moving a whole ride in time changes nothing. | unit test |
+| L5 | The live gap at the finish equals the head start plus the time lost on every lap. | unit and browser tests |
 
 ## Properties
 
@@ -146,7 +152,9 @@ valid samples remain, or neighboring longitudes differ by more than 180°.
   widened to whole seconds, in steps of 1 s. It begins at the start.
 - Changing a rider or offset recalculates the range. The selected time stays put
   unless it falls outside the new range; then it moves to the nearest end.
-- The selected time is shown in UTC and labeled as such.
+- A clock shows time since the start of the slider, with UTC beneath it.
+- Files can be picked or dropped anywhere on the page.
+- Riders are named after their files, without any ending all the files share.
 - An offset takes effect as it is typed. An unfinished entry such as `-` changes
   nothing, and leaving the box restores the offset in use.
 - Each rider's legend entry shows the file name, color and status. Color is never
@@ -174,7 +182,7 @@ valid samples remain, or neighboring longitudes differ by more than 180°.
 | `core` | tracks, `positionAt`, offsets and suggestions, slider range | nothing |
 | `compare` | laps, matching by place, time lost | `core` |
 | `readers/csv` | text to a track plus errors | `core` |
-| `view` | map, dots, slider, legend | `core` |
+| `view` | map, cards, chart, slider | `core` |
 | `app` | load files, hold state, connect the rest | all |
 
 A future `readers/fit` has the same shape as `readers/csv`. Readers never import

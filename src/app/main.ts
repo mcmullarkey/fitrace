@@ -1,15 +1,20 @@
 /** Holds the loaded rides and settings, and redraws the view when they change. */
-import { analyze, comparisonScene, type Analysis } from './comparison.ts'
-import { ridePositionAt, suggestOffset, type Ride } from '../core/ride.ts'
+import { analyze, comparisonScene, gapsAt, measure, type Analysis } from './comparison.ts'
+import { shortNames } from './names.ts'
+import { ridePositionAt, suggestOffset, type Ride, type Suggestion } from '../core/ride.ts'
 import { nearestIn, timelineOf, type Timeline } from '../core/timeline.ts'
 import type { Track } from '../core/track.ts'
 import { seconds, type Millis } from '../core/units.ts'
 import { readCsv, type ReadResult } from '../readers/csv.ts'
 import { createView } from '../view/index.ts'
-import type { ComparisonScene, FileProblem, NamedSuggestion, Pair, Scene } from '../view/scene.ts'
+import type { ComparisonScene, CourseStretch, FileProblem, Pair, Scene } from '../view/scene.ts'
 
 type LoadedFile = { readonly name: string; readonly track: Track }
-type Rider = Ride & { readonly name: string; readonly suggestion: NamedSuggestion | undefined }
+type Rider = Ride & {
+  readonly file: string
+  readonly name: string
+  readonly suggestion: Suggestion | undefined
+}
 type State = {
   readonly riders: readonly Rider[]
   readonly time: Millis | undefined
@@ -17,6 +22,7 @@ type State = {
   readonly showTiles: boolean
   readonly analysis: Analysis | undefined
   readonly comparison: ComparisonScene | undefined
+  readonly selection: CourseStretch | undefined
 }
 
 let state: State = {
@@ -26,6 +32,7 @@ let state: State = {
   showTiles: true,
   analysis: undefined,
   comparison: undefined,
+  selection: undefined,
 }
 
 const render = createView({
@@ -40,6 +47,11 @@ const render = createView({
   onPair: (pair) => {
     update(withPair(state, pair))
   },
+  onSelect: (range) => {
+    const { analysis, comparison } = state
+    const pair = comparison?.result?.pair
+    update({ ...state, selection: range && analysis && pair && measure(analysis, pair, range) })
+  },
   onShowTiles: (showTiles) => {
     update({ ...state, showTiles })
   },
@@ -52,20 +64,24 @@ function update(next: State): void {
 
 async function addFiles(files: readonly File[]): Promise<void> {
   const loaded = await Promise.all(files.map(readFile))
-  const riders = loaded.flatMap(({ rides }) => rides).reduce(withRider, state.riders)
+  const riders = withShortNames(loaded.flatMap(({ rides }) => rides).reduce(withRider, state.riders))
   const problems = [...state.problems, ...loaded.flatMap((file) => file.problems)]
   const analysis = analyze(riders)
   update(withPair({ ...state, riders, problems, analysis }, analysis?.suggestedPair))
 }
 
 function withPair(next: State, pair: Pair | undefined): State {
-  return { ...next, comparison: next.analysis && comparisonScene(next.analysis, pair) }
+  return { ...next, selection: undefined, comparison: next.analysis && comparisonScene(next.analysis, pair) }
 }
 
 function withRider(riders: readonly Rider[], { name, track }: LoadedFile): readonly Rider[] {
-  const [first] = riders
-  const suggestion = first && { ...suggestOffset(track, first.track), reference: first.name }
-  return [...riders, { name, track, suggestion, offset: suggestion?.offset ?? seconds(0) }]
+  const suggestion = riders[0] && suggestOffset(track, riders[0].track)
+  return [...riders, { file: name, name, track, suggestion, offset: suggestion?.offset ?? seconds(0) }]
+}
+
+function withShortNames(riders: readonly Rider[]): readonly Rider[] {
+  const names = shortNames(riders.map(({ file }) => file))
+  return riders.map((rider, index) => ({ ...rider, name: names[index] ?? rider.file }))
 }
 
 async function readFile(file: File): Promise<{ rides: LoadedFile[]; problems: FileProblem[] }> {
@@ -100,15 +116,22 @@ function timelineFor(riders: readonly Rider[]): Timeline | undefined {
   return first && timelineOf([first, ...rest])
 }
 
-function sceneOf({ riders, time, problems, showTiles, comparison }: State): Scene {
+function sceneOf({ riders, time, problems, showTiles, comparison, selection, analysis }: State): Scene {
   const timeline = timelineFor(riders)
   if (!timeline || time === undefined) {
-    return { riders: [], playhead: undefined, comparison: undefined, problems, showTiles }
+    return { riders: [], playhead: undefined, comparison: undefined, selection: undefined, problems, showTiles }
   }
+  const gaps = analysis ? gapsAt(analysis, riders, time) : []
   return {
-    riders: riders.map((rider) => ({ ...rider, position: ridePositionAt(rider, time) })),
+    riders: riders.map((rider, index) => ({
+      ...rider,
+      position: ridePositionAt(rider, time),
+      gap: gaps[index],
+      suggestion: rider.suggestion && { ...rider.suggestion, reference: riders[0]?.name ?? '' },
+    })),
     playhead: { timeline, time },
     comparison,
+    selection,
     problems,
     showTiles,
   }

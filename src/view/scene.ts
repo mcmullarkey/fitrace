@@ -5,6 +5,8 @@ import type { Timeline } from '../core/timeline.ts'
 import type { Track } from '../core/track.ts'
 import type { LatE7, LonE7, Millis, Seconds } from '../core/units.ts'
 
+export type LiveGap = { readonly kind: 'Leader' } | { readonly kind: 'Behind'; readonly by: Millis }
+
 export type NamedSuggestion = Suggestion & { readonly reference: string }
 
 export type SceneRider = {
@@ -13,13 +15,16 @@ export type SceneRider = {
   readonly position: Position
   readonly offset: Seconds
   readonly suggestion: NamedSuggestion | undefined
+  readonly gap: LiveGap | undefined
 }
 
 export type FileProblem = { readonly file: string; readonly message: string }
 
 export type Pair = { readonly mine: string; readonly theirs: string }
 
-export type CourseStretch = {
+export type CourseRange = { readonly from: number; readonly to: number }
+
+export type CourseStretch = CourseRange & {
   readonly fromMeters: number
   readonly toMeters: number
   readonly lost: Millis
@@ -37,6 +42,8 @@ export type ComparisonScene = {
         readonly theirs: string
         readonly isPerLap: boolean
         readonly lost: Millis
+        readonly meters: number
+        readonly gap: readonly Millis[]
         readonly stretches: readonly CourseStretch[]
         readonly spots: readonly CourseStretch[]
       }
@@ -49,12 +56,17 @@ export type Scene = {
   readonly riders: readonly SceneRider[]
   readonly playhead: Playhead | undefined
   readonly comparison: ComparisonScene | undefined
+  readonly selection: CourseStretch | undefined
   readonly showTiles: boolean
   readonly problems: readonly FileProblem[]
 }
 
-const COLORS = ['#d1345b', '#0b6e99', '#b35c00', '#6a4c93', '#2e7d32', '#8c2f39', '#00798c', '#5f5f00']
+const COLORS = ['#15191e', '#7a35d6', '#0a7d57', '#c01f6d', '#7a5c00', '#00707e', '#8a2b2b', '#4b5563']
 
 export function colorOf(riderIndex: number): string {
   return COLORS[riderIndex % COLORS.length] ?? 'black'
+}
+
+export function initialOf(name: string): string {
+  return (/[\p{L}\p{N}]/u.exec(name)?.[0] ?? '?').toUpperCase()
 }

@@ -1,86 +1,73 @@
 /** Who lost time to whom, and the places that cost the most. */
-import type { Millis } from '../core/units.ts'
-import type { ComparisonScene, CourseStretch, Pair } from './scene.ts'
+import { button, duration, element } from './dom.ts'
+import type { ComparisonScene, CourseStretch, Pair, Scene } from './scene.ts'
 
 export type LossEvents = {
   readonly onPair: (pair: Pair) => void
   readonly onSpot: (spot: CourseStretch) => void
 }
 
-export function createLosses(container: HTMLElement, { onPair, onSpot }: LossEvents) {
-  const heading = document.createElement('h2')
-  heading.textContent = 'Where the time went'
-  const mine = document.createElement('select')
+type Result = NonNullable<ComparisonScene['result']>
+
+export function createLosses(card: HTMLElement, { onPair, onSpot }: LossEvents) {
+  const mine = element('select', '')
   mine.ariaLabel = 'Rider or lap'
-  const theirs = document.createElement('select')
+  const theirs = element('select', '')
   theirs.ariaLabel = 'Compared with'
   for (const select of [mine, theirs]) {
-    select.addEventListener('change', () => {
-      onPair({ mine: mine.value, theirs: theirs.value })
-    })
+    select.addEventListener('change', () => { onPair({ mine: mine.value, theirs: theirs.value }) })
   }
-  const pickers = document.createElement('div')
-  pickers.className = 'pickers'
-  pickers.append(mine, 'compared with', theirs)
-  const result = document.createElement('div')
-  const unmatched = document.createElement('p')
-  container.append(heading, pickers, result, unmatched)
+  const pickers = element('div', 'pickers', mine, element('span', '', 'vs'), theirs)
+  const result = element('div', 'result')
+  const unmatched = element('p', 'note')
+  card.dataset['losses'] = ''
+  card.append(pickers, result, unmatched)
 
-  container.hidden = true
   let drawn: ComparisonScene | undefined
-  return (scene: ComparisonScene | undefined) => {
-    if (scene === drawn) return
-    drawn = scene
-    container.hidden = !scene || (!scene.result && scene.unmatched.length === 0)
-    pickers.hidden = !scene?.result
-    unmatched.textContent = (scene?.unmatched ?? [])
+  return ({ comparison }: Scene) => {
+    card.hidden = !comparison || (!comparison.result && comparison.unmatched.length === 0)
+    if (!comparison || comparison === drawn) return
+    drawn = comparison
+    pickers.hidden = !comparison.result
+    unmatched.hidden = comparison.unmatched.length === 0
+    unmatched.textContent = comparison.unmatched
       .map((name) => `${name} can't be compared: it has no full lap of the same course.`)
       .join(' ')
-    result.replaceChildren(...(scene?.result ? resultOf(scene.result, onSpot) : []))
-    if (!scene?.result) return
+    result.replaceChildren(...(comparison.result ? contentsOf(comparison.result, onSpot) : []))
+    if (!comparison.result) return
     for (const select of [mine, theirs]) {
-      select.replaceChildren(...scene.choices.map(({ id, label }) => new Option(label, id)))
+      select.replaceChildren(...comparison.choices.map(({ id, label }) => new Option(label, id)))
     }
-    mine.value = scene.result.pair.mine
-    theirs.value = scene.result.pair.theirs
+    mine.value = comparison.result.pair.mine
+    theirs.value = comparison.result.pair.theirs
   }
 }
 
-function resultOf(
-  { mine, theirs, isPerLap, lost, spots }: NonNullable<ComparisonScene['result']>,
-  onSpot: LossEvents['onSpot'],
-): HTMLElement[] {
-  const headline = document.createElement('p')
+function contentsOf({ mine, theirs, isPerLap, lost, spots }: Result, onSpot: LossEvents['onSpot']): HTMLElement[] {
+  const [verb, preposition, tone] = lost < 0 ? ['gained', 'on', 'gained'] : ['lost', 'to', 'lost']
+  const headline = element(
+    'p',
+    'headline',
+    element('span', 'who', `${mine} ${verb}`),
+    ' ',
+    element('strong', tone, duration(lost)),
+    element('span', 'per', isPerLap ? ' per lap' : ''),
+    ' ',
+    element('span', 'who', `${preposition} ${theirs}`),
+  )
   headline.dataset['headline'] = ''
-  const [verb, preposition] = lost < 0 ? ['gained', 'on'] : ['lost', 'to']
-  headline.textContent = `${mine} ${verb} ${inSeconds(lost)}${isPerLap ? ' per lap' : ''} ${preposition} ${theirs}`
-  const list = document.createElement('ol')
-  list.append(...spots.map((spot) => spotItem(spot, onSpot)))
-  const note = document.createElement('p')
-  note.textContent =
-    spots.length > 0
-      ? 'Distances are from the start line. Click a spot to zoom in.'
-      : 'No 100 m stretch cost more than 1 second.'
-  return [headline, list, note]
+  const worst = Math.max(...spots.map((spot) => spot.lost))
+  const list = element('ol', 'spots', ...spots.map((spot) => element('li', '', spotButton(spot, worst, onSpot))))
+  const title = spots.length > 0 ? 'Costliest 100 m stretches' : 'No 100 m stretch cost more than 1 second'
+  return [headline, element('h2', '', title), list]
 }
 
-function spotItem(spot: CourseStretch, onSpot: LossEvents['onSpot']): HTMLLIElement {
+function spotButton(spot: CourseStretch, worst: number, onSpot: LossEvents['onSpot']): HTMLButtonElement {
   const range = `${String(spot.fromMeters)}–${String(spot.toMeters)} m`
-  const button = document.createElement('button')
-  button.type = 'button'
-  button.dataset['spot'] = range
-  button.dataset['lostMs'] = String(spot.lost)
-  const time = document.createElement('strong')
-  time.textContent = `+${inSeconds(spot.lost)}`
-  button.append(range, time)
-  button.addEventListener('click', () => {
-    onSpot(spot)
-  })
-  const item = document.createElement('li')
-  item.append(button)
-  return item
-}
-
-function inSeconds(time: Millis): string {
-  return `${(Math.abs(time) / 1000).toFixed(1)} s`
+  const bar = element('span', 'bar')
+  bar.style.setProperty('--share', String(spot.lost / worst))
+  const created = button('spot', () => { onSpot(spot) }, element('span', '', range), bar, element('strong', '', `+${duration(spot.lost)}`))
+  created.dataset['spot'] = range
+  created.dataset['lostMs'] = String(spot.lost)
+  return created
 }

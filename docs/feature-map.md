@@ -16,6 +16,11 @@ screenshots to `screenshots/`.
 | Unfinished offset | type 7, then `-`, then leave the box | the offset stays 7 and the box shows 7 again |
 | Time lost to another rider | add two generated rides of one loop, where one loses 10 s per lap between 400 and 500 m | the headline says 9.5 to 10.5 s per lap, and the top spot starts within 20 m of 400 m |
 | Time lost to yourself | add two rides from different months, or one ride with several laps | the later ride against the earlier; or the slowest lap against the fastest |
+| Measure a stretch | drag across the chart from 350 to 550 m, where 10 s is lost | the selection reads 9.5 to 10.9 s; a drag elsewhere reads under 1 s |
+| Return from a spot | click a spot, then "Show whole course" | the whole course is visible between the cards |
+| Live gap | generated rides 3 s apart, one losing 10 s on each of 3 laps; go to the end | the leader is marked, and the other is 32 to 34 s behind |
+| Race clock | move 65 s from the start | the clock reads 1:05 |
+| Drop files | drop a CSV on the page | its rider appears |
 | Different courses | add rider-a, then rider-b | rider-b is named as not comparable, and no headline appears |
 | Slider hint | load a ride | text under the slider says to click its dot and press ← or → to move 1 second |
 | Skipped rows | add `rider-b.csv` | the panel names line 5 and the reason |

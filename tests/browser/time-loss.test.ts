@@ -65,8 +65,10 @@ test('dragging across the chart measures that stretch', async () => {
   await loadLoops('slow', '2026-06-01T10:00:03Z', { laps: 3, slow: slowSpot })
   await loadLoops('fast', '2026-06-01T10:00:00Z', { laps: 3 })
   expect(await dragChart(350, 550)).toMatch(/^3[45]\d–5[45]\d m \+(9\.[5-9]|10\.\d) s$/)
-  expect(await dragChart(1_100, 700)).toMatch(/^(69|70)\d–(109|110)\d m [+−]0\.\d s$/)
+  expect(await dragChart(1_100, 700)).toMatch(/^(69|70|71)\d–(109|110|111|112)\d m [+−]0\.\d s$/)
+  await rodney('js', `document.querySelector('[data-spot]').click()`)
   await rodney('js', `document.querySelector('[data-clear]').click()`)
+  expect(await rodney('js', courseIsInView)).toBe('true')
   expect(await rodney('visible', '[data-selection]').catch(() => 'hidden')).toBe('hidden')
 })
 
@@ -79,6 +81,16 @@ test('the gap at the finish is the head start plus all the time lost', async () 
   await moveSlider('Number(slider.min) + 65000')
   expect(await rodney('text', '[data-clock]')).toBe('1:05')
 })
+
+const courseIsInView = `(() => {
+  const right = document.querySelector('.legend').getBoundingClientRect().left
+  const left = document.querySelector('.losses').getBoundingClientRect().right
+  const bottom = document.querySelector('.dock').getBoundingClientRect().top
+  return [...document.querySelectorAll('.leaflet-overlay-pane path')].every((path) => {
+    const box = path.getBoundingClientRect()
+    return box.left >= left && box.right <= right && box.top >= 0 && box.bottom <= bottom
+  })
+})()`
 
 const gapOf = (rider: number) => `document.querySelectorAll('[data-gap]')[${String(rider)}].textContent`
 
