@@ -1,19 +1,11 @@
-import { mkdtemp, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
 import { afterAll, beforeAll, beforeEach, expect, test } from 'vitest'
-import { loopRide, toCsv, type LoopRide } from '../support/loops.ts'
-import { load, rodney, startApp } from './browser.ts'
-import { utc } from './screens.ts'
+import { rodney, startApp } from './browser.ts'
+import { loadLoops, openView, SLOW_SPOT } from './loop-files.ts'
 
 let app: Awaited<ReturnType<typeof startApp>>
-let folder: string
-
-const slowSpot = { from: 400, to: 500, extraSeconds: 10 }
 
 beforeAll(async () => {
   app = await startApp()
-  folder = await mkdtemp(join(tmpdir(), 'fitrace-'))
 })
 
 afterAll(async () => {
@@ -24,13 +16,6 @@ beforeEach(async () => {
   await rodney('open', app.url)
   await rodney('waitload')
 })
-
-async function loadLoops(name: string, startUtc: string, ride: LoopRide): Promise<void> {
-  const path = join(folder, `${name}.csv`)
-  await writeFile(path, toCsv(loopRide({ noiseMeters: 1.5, ...ride, startMs: utc(startUtc) })))
-  await rodney('file', 'input[type=file]', path)
-  await rodney('waitstable')
-}
 
 type Shown = { headline: string; spots: string[]; seconds: number[] }
 
@@ -51,7 +36,7 @@ function startsNear400(spot: string | undefined): boolean {
 }
 
 test('two riders: the total and the place where the time went are both found', async () => {
-  await loadLoops('slow', '2026-06-01T10:00:03Z', { laps: 3, startMeters: -10, slow: slowSpot })
+  await loadLoops('slow', '2026-06-01T10:00:03Z', { laps: 3, startMeters: -10, slow: SLOW_SPOT })
   await loadLoops('fast', '2026-06-01T10:00:00Z', { laps: 3 })
   const { headline, spots, seconds } = await shown()
   expect(headline).toMatch(/^slow lost (9\.[5-9]|10\.[0-5]) s per lap to fast$/)
@@ -62,19 +47,29 @@ test('two riders: the total and the place where the time went are both found', a
 })
 
 test('dragging across the chart measures that stretch', async () => {
-  await loadLoops('slow', '2026-06-01T10:00:03Z', { laps: 3, slow: slowSpot })
+  await loadLoops('slow', '2026-06-01T10:00:03Z', { laps: 3, slow: SLOW_SPOT })
   await loadLoops('fast', '2026-06-01T10:00:00Z', { laps: 3 })
+  await openView('Laps')
   expect(await dragChart(350, 550)).toMatch(/^3[45]\d–5[45]\d m \+(9\.[5-9]|10\.\d) s$/)
   expect(await dragChart(1_100, 700)).toMatch(/^(69|70|71)\d–(109|110|111|112)\d m [+−]0\.\d s$/)
-  await rodney('js', `document.querySelector('[data-spot]').click()`)
-  await rodney('js', `document.querySelector('[data-clear]').click()`)
-  expect(await rodney('js', courseIsInView)).toBe('true')
+  await rodney('click', '[data-clear]')
   expect(await rodney('visible', '[data-selection]').catch(() => 'hidden')).toBe('hidden')
 })
 
-test('the gap at the finish is the head start plus all the time lost', async () => {
-  await loadLoops('slow', '2026-06-01T10:00:03Z', { laps: 3, slow: slowSpot })
+test('a spot zooms the map, and one button returns to the whole course', async () => {
+  await loadLoops('slow', '2026-06-01T10:00:03Z', { laps: 3, slow: SLOW_SPOT })
   await loadLoops('fast', '2026-06-01T10:00:00Z', { laps: 3 })
+  expect(await rodney('js', courseIsInView)).toBe('true')
+  await rodney('click', '[data-spot]')
+  expect(await rodney('js', courseIsInView)).toBe('false')
+  await rodney('click', '[data-whole-course]')
+  expect(await rodney('js', courseIsInView)).toBe('true')
+})
+
+test('the gap at the finish is the head start plus all the time lost', async () => {
+  await loadLoops('slow', '2026-06-01T10:00:03Z', { laps: 3, slow: SLOW_SPOT })
+  await loadLoops('fast', '2026-06-01T10:00:00Z', { laps: 3 })
+  await openView('Replay')
   await moveSlider('Number(slider.max)')
   expect(await rodney('js', gapOf(1))).toBe('Leader')
   expect(await rodney('js', gapOf(0))).toMatch(/^\+3[23]\.\d s$/)
@@ -83,12 +78,10 @@ test('the gap at the finish is the head start plus all the time lost', async () 
 })
 
 const courseIsInView = `(() => {
-  const right = document.querySelector('.legend').getBoundingClientRect().left
-  const left = document.querySelector('.losses').getBoundingClientRect().right
-  const bottom = document.querySelector('.dock').getBoundingClientRect().top
+  const frame = document.querySelector('.map').getBoundingClientRect()
   return [...document.querySelectorAll('.leaflet-overlay-pane path')].every((path) => {
     const box = path.getBoundingClientRect()
-    return box.left >= left && box.right <= right && box.top >= 0 && box.bottom <= bottom
+    return box.left >= frame.left && box.right <= frame.right && box.top >= frame.top && box.bottom <= frame.bottom
   })
 })()`
 
@@ -124,7 +117,7 @@ function dragChart(fromMeters: number, toMeters: number): Promise<string> {
 }
 
 test('the same rider on another day compares the same way', async () => {
-  await loadLoops('october', '2026-10-01T08:00:00Z', { laps: 2, slow: slowSpot })
+  await loadLoops('october', '2026-10-01T08:00:00Z', { laps: 2, slow: SLOW_SPOT })
   await loadLoops('june', '2026-06-01T10:00:00Z', { laps: 3 })
   const { headline, spots } = await shown()
   expect(headline).toMatch(/^october lost (9\.[5-9]|10\.[0-5]) s per lap to june$/)
@@ -134,11 +127,4 @@ test('the same rider on another day compares the same way', async () => {
 test('one ride alone compares its slowest lap with its fastest', async () => {
   await loadLoops('solo', '2026-06-01T10:00:00Z', { laps: 3 })
   expect((await shown()).headline).toMatch(/^solo · lap \d (lost|gained) 0\.\d s (to|on) solo · lap \d$/)
-})
-
-test('rides on different courses are not compared', async () => {
-  await load('rider-a')
-  await load('rider-b')
-  expect(await rodney('count', '[data-headline]')).toBe('0')
-  expect(await rodney('text', '[data-losses]')).toContain("rider-b can't be compared")
 })

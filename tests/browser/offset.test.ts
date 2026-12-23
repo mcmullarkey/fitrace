@@ -20,8 +20,9 @@ beforeEach(async () => {
 
 const box = (rider: string) => `[aria-label="Offset for ${rider} in seconds"]`
 
-function openTiming(): Promise<string> {
-  return rodney('js', `document.querySelectorAll('.legend details').forEach((timing) => { timing.open = true })`)
+async function openTiming(): Promise<void> {
+  const isOpen = await rodney('js', `document.querySelector('dialog').open`)
+  if (isOpen === 'false') await rodney('click', '[data-settings]')
 }
 
 async function typeOffset(rider: string, text: string): Promise<void> {
@@ -47,14 +48,14 @@ test('typing +5 s shows that rider 5 s later at every slider position, and moves
 test('rides recorded together are suggested no offset', async () => {
   await load('rider-b')
   await openTiming()
-  expect(await rodney('text', '.legend')).toContain('Suggested 0: recorded at the same time as rider-a')
+  expect(await rodney('text', '[data-timing]')).toContain('Suggested 0: recorded at the same time as rider-a')
 })
 
 test('a ride from another time is suggested the offset that lines up the starts', async () => {
   await load('rider-d-next-week')
   expect(await offsetShown('rider-d-next-week')).toBe('-601200')
   await openTiming()
-  expect(await rodney('text', '.legend')).toContain('Suggested -601200: lines up its start with rider-a')
+  expect(await rodney('text', '[data-timing]')).toContain('Suggested -601200: lines up its start with rider-a')
   const riders = [await readRider('rider-a', 0), await readRider('rider-d-next-week', -601_200)]
   const times = [utc('2026-06-01T10:00:00Z'), utc('2026-06-01T10:00:20Z')]
   expect(await screensAt(times)).toEqual(times.map((time) => expectedScreen(riders, time)))
