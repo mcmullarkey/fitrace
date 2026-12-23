@@ -4,7 +4,7 @@ export default {
   allowed: [
     { from: { path: '^src/core/' }, to: { path: '^src/core/' } },
     { from: { path: '^src/readers/' }, to: { path: '^src/core/' } },
-    { from: { path: '^src/view/' }, to: { path: ['^src/(core|view)/', 'node_modules/maplibre-gl/'] } },
+    { from: { path: '^src/view/' }, to: { path: ['^src/(core|view)/', 'node_modules/(@types/)?leaflet/'] } },
     { from: { path: '^src/app/' }, to: { path: '^src/' } },
   ],
   forbidden: [

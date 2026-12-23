@@ -14,6 +14,7 @@
     "check": "npm run typecheck && npm run lint && npm run boundaries && npm test && npm run verify"
   },
   "devDependencies": {
+    "@types/leaflet": "^1.9.23",
     "@types/node": "^26.6.12",
     "@typescript-eslint/utils": "^8.77.0",
     "dependency-cruiser": "^18.9.1",
@@ -25,6 +26,6 @@
     "vitest": "^5.1.2"
   },
   "dependencies": {
-    "maplibre-gl": "^6.23.1"
+    "leaflet": "^1.9.4"
   }
 }

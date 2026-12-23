@@ -1,0 +1,102 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  height: 100dvh;
+  display: grid;
+  grid-template-columns: 18rem 1fr;
+  font: 1rem/1.5 system-ui, sans-serif;
+  color: #1d2329;
+}
+
+aside {
+  padding: 1.25rem;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+h1 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+p {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: #56606a;
+}
+
+ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+
+label:has([type='file']) {
+  display: grid;
+  gap: 0.25rem;
+}
+
+[type='file'] {
+  max-width: 100%;
+  font: inherit;
+  font-size: 0.875rem;
+  color: transparent;
+}
+
+::file-selector-button {
+  color: #1d2329;
+}
+
+[data-tiles] {
+  margin-inline-start: 0.5rem;
+}
+
+[data-time] {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+[data-problems] {
+  font-size: 0.875rem;
+  color: #9b1c1c;
+}
+
+.swatch {
+  display: inline-block;
+  width: 0.75rem;
+  height: 0.75rem;
+  margin-inline-end: 0.5rem;
+  border-radius: 50%;
+}
+
+.leaflet-container {
+  background: #f2f0eb;
+  font: inherit;
+}
+
+.streets {
+  filter: saturate(0.35) opacity(0.8);
+}
+
+.dot {
+  border: 2px solid white;
+  border-radius: 50%;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 45%);
+}
+
+.dot[data-dot='Finished'] {
+  opacity: 0.4;
+}
+
+@media (width < 45rem) {
+  body {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr;
+  }
+}
