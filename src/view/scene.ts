@@ -18,7 +18,7 @@ export type SceneRider = {
   readonly gap: LiveGap | undefined
 }
 
-export type FileProblem = { readonly file: string; readonly message: string }
+export type FileProblem = { readonly file: string; readonly message: string; readonly isSerious: boolean }
 
 export type ViewName = 'Losses' | 'Replay' | 'Laps'
 

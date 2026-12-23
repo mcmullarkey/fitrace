@@ -12,14 +12,15 @@ Load two rides of the same course, or one ride with several laps:
 
 ## Your files
 
-fitrace reads CSV files with these columns:
+fitrace reads FIT files, which most bike computers and sports watches record, and
+CSV files with these columns:
 
 ```csv
 timestamp,lat,lon
 2026-06-01T10:00:00Z,51.5070000,-0.1700000
 ```
 
-Times must be in UTC. Other columns are ignored.
+CSV times must be in UTC. Other columns are ignored.
 
 ## Privacy
 
@@ -34,6 +35,7 @@ Needs Node 22 and [uv](https://docs.astral.sh/uv/), which runs the Chrome tests.
 npm install
 npm run dev     # start the app
 npm run check   # types, lint, import rules, unit tests and Chrome tests
+npm run verify:samples   # compare the FIT reader with another on public files
 ```
 
 The [spec](docs/spec.md) defines correct behavior, and the

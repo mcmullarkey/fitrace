@@ -1,34 +1,30 @@
 /** Turns CSV text into a track. Every non-blank data row becomes a sample or a problem. */
+import type { ReadResult, SkippedRow } from '../core/read-result.ts'
 import { parseUtc } from '../core/time.ts'
-import { crosses180, isTrack, type Sample, type Track } from '../core/track.ts'
+import { crosses180, isTrack, type Sample } from '../core/track.ts'
 import { parseLat, parseLon } from '../core/units.ts'
 
-export type RowProblem = { readonly line: number; readonly reason: string }
-
-export type ReadResult =
-  | { readonly kind: 'loaded'; readonly track: Track; readonly skipped: readonly RowProblem[] }
-  | { readonly kind: 'refused'; readonly reason: string; readonly skipped: readonly RowProblem[] }
-
 export function readCsv(text: string): ReadResult {
+  const report = { rowName: 'line', skipped: [], warning: undefined } as const
   const [header = '', ...rows] = text.replace(/^\uFEFF/, '').split(/\r?\n/)
   const columns = header.split(',')
   const missing = ['timestamp', 'lat', 'lon'].filter((name) => !columns.includes(name))
   if (missing.length > 0) {
-    return { kind: 'refused', reason: `missing column: ${missing.join(', ')}`, skipped: [] }
+    return { ...report, kind: 'refused', reason: `missing column: ${missing.join(', ')}` }
   }
 
   const samples: Sample[] = []
-  const skipped: RowProblem[] = []
+  const skipped: SkippedRow[] = []
   rows.forEach((row, index) => {
     if (row.trim() === '') return
     const parsed = parseRow(row, columns, samples.at(-1))
-    if (typeof parsed === 'string') skipped.push({ line: index + 2, reason: parsed })
+    if (typeof parsed === 'string') skipped.push({ row: index + 2, reason: parsed })
     else samples.push(parsed)
   })
 
-  if (isTrack(samples)) return { kind: 'loaded', track: samples, skipped }
+  if (isTrack(samples)) return { ...report, kind: 'loaded', track: samples, skipped }
   const reason = crosses180(samples) ? 'the ride crosses 180° longitude' : 'no valid rows'
-  return { kind: 'refused', reason, skipped }
+  return { ...report, kind: 'refused', reason, skipped }
 }
 
 function parseRow(

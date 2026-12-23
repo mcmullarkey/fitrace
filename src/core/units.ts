@@ -7,6 +7,7 @@ export type LatE7 = number & { readonly [unit]: 'LatE7' }
 export type LonE7 = number & { readonly [unit]: 'LonE7' }
 
 const E7 = 10_000_000
+const E7_PER_SEMICIRCLE = { times: 3_515_625, over: 2 ** 22 }
 const TEN_THOUSAND_YEARS_IN_SECONDS = 315_576_000_000
 
 const isMillis = (n: number): n is Millis => Number.isSafeInteger(n)
@@ -54,12 +55,26 @@ export function parseLon(text: string): LonE7 | undefined {
   return n !== undefined && isLonE7(n) ? n : undefined
 }
 
+export function latFromSemicircles(semicircles: number): LatE7 | undefined {
+  const n = semicirclesToE7(semicircles)
+  return isLatE7(n) ? n : undefined
+}
+
+export function lonFromSemicircles(semicircles: number): LonE7 {
+  return lonE7(semicirclesToE7(semicircles))
+}
+
 export function toDegrees(coordinate: LatE7 | LonE7): number {
   return coordinate / E7
 }
 
 export function formatDegrees(coordinate: LatE7 | LonE7): string {
   return toDegrees(coordinate).toFixed(7)
+}
+
+function semicirclesToE7(semicircles: number): number {
+  const exact = (Math.abs(semicircles) * E7_PER_SEMICIRCLE.times) / E7_PER_SEMICIRCLE.over
+  return withoutNegativeZero(Math.sign(semicircles) * Math.round(exact))
 }
 
 function parseE7(text: string): number | undefined {

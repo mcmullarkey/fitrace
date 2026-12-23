@@ -28,9 +28,18 @@ screenshots to `screenshots/`.
 | Drop files | drop a CSV on the page | its rider appears |
 | Different courses | add rider-a, then rider-b | rider-b is named as not comparable, and no headline appears |
 | Slider hint | load a ride | text under the slider says to click its dot and press ← or → to move 1 second |
+| FIT rides | add two generated rides as CSV, then the same rides as FIT | "Where I lost time" reads exactly the same |
+| Mixed formats | add one ride as FIT and one as CSV | they are compared |
+| Cut FIT file | add the first half of a FIT file | the ride appears, with a warning that the file ends early |
+| ZIP export | add a ZIP | it is refused, with advice to unzip it |
 | Skipped rows | add `rider-b.csv` | the panel names line 5 and the reason |
 | Refused file | add `no-latitude.csv` | the panel names the missing column; no dot appears |
 | Street tiles on | add a ride | tiles are requested from OpenStreetMap |
 | Street tiles off | turn tiles off, then add a ride | no other site is contacted; path and dot still appear |
 
 Fixtures are synthetic and live in `tests/fixtures/`.
+
+`npm run verify:samples` is separate because it downloads 115 public FIT files
+into the ignored `rides/` folder. It compares every record with an independent
+decoder, analyzes every ride, and checks that two watches on one 400 m running
+track both measure 400 m laps.

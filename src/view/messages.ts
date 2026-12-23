@@ -16,6 +16,6 @@ export function createMessages(container: HTMLElement) {
       .map((name) => `${name} can't be compared: it has no full lap of the same course.`)
       .join(' ')
     problems.hidden = found.length === 0
-    problems.replaceChildren(...found.map(({ file, message }) => element('li', '', `${file}: ${message}`)))
+    problems.replaceChildren(...found.map(({ file, message, isSerious }) => element('li', isSerious ? 'serious' : '', `${file}: ${message}`)))
   }
 }

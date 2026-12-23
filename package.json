@@ -12,6 +12,7 @@
     "boundaries": "depcruise --config .dependency-cruiser.js src",
     "test": "vitest run --project unit",
     "verify": "vitest run --project browser",
+    "verify:samples": "vitest run --project samples",
     "check": "npm run typecheck && npm run lint && npm run boundaries && npm test && npm run verify"
   },
   "devDependencies": {

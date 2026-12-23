@@ -42,6 +42,10 @@ export function fitFile(rows: readonly FitRow[], layout: FitLayout = {}): Uint8A
     if (index % 7 === 0) body.push(3, 0, 1)
     clock = row.seconds
   })
+  return fitWithBody(body, headerSize)
+}
+
+export function fitWithBody(body: readonly number[], headerSize = 14): Uint8Array<ArrayBuffer> {
   const header = [headerSize, 0x20, ...number(2_100, 2, false), ...number(body.length, 4, false), 0x2e, 0x46, 0x49, 0x54]
   if (headerSize === 14) header.push(...number(checksum(header), 2, false))
   const content = [...header, ...body]
@@ -83,7 +87,7 @@ function number(value: number, size: number, isBigEndian: boolean): number[] {
   return isBigEndian ? bytes.reverse() : bytes
 }
 
-export function checksum(bytes: Iterable<number>): number {
+function checksum(bytes: Iterable<number>): number {
   const table = [0x0000, 0xcc01, 0xd801, 0x1400, 0xf001, 0x3c00, 0x2800, 0xe401, 0xa001, 0x6c00, 0x7800, 0xb401, 0x5000, 0x9c01, 0x8801, 0x4400]
   let crc = 0
   for (const byte of bytes) {

@@ -13,15 +13,14 @@ Related: [rider status diagram](state-diagram.md),
 
 ## What the user can do
 
-1. Load one or more CSV files from their computer.
+1. Load one or more FIT or CSV files from their computer.
 2. See each ride's path on a map, with one colored dot per rider.
 3. Drag a slider to choose the time. Every dot shows that same time.
 4. Set each rider's offset in whole seconds, starting from a suggested value.
 5. See where on the course one ride or lap lost time to another.
 6. Turn off street map tiles.
 
-Not in v1: play button, statistics, accounts, a server, saved sessions, or FIT
-files. FIT support comes after v1 as a second reader.
+Not in v1: play button, statistics, accounts, a server, or saved sessions.
 
 ## Definitions
 
@@ -123,10 +122,36 @@ Rides are compared by place, not by clock. See
 | P4 | **No invention.** The result is `Live` only at a sample's time or inside a hole of 5,000 ms or less. | Lean, comparison |
 | P5 | **Offset.** Adding `d` to every sample time and asking at `t` gives the same result as asking the original track at `t - d`. | Lean, comparison |
 | P6 | **Independence.** Loading, removing or offsetting one rider never changes another rider's result at a given slider time. | property tests |
-| P7 | **Nothing silently dropped.** Every non-blank data row becomes one sample or one reported error. | property tests |
+| P7 | **Nothing silently dropped.** Every non-blank CSV row, and every FIT record, becomes one sample or one reported error. | property tests |
 
 "Comparison" means running the Lean model and the TypeScript on the same
 generated inputs and requiring identical results.
+
+### Reading FIT
+
+| | Property | Evidence |
+|---|---|---|
+| F1 | **Exact.** A ride written in any supported layout reads back identically. | property tests |
+| F2 | **Cut files are safe.** A file cut at any byte gives the start of the ride and a warning. | property tests, every length |
+| F3 | **Damage is noticed.** Changing any one byte gives a warning or a refusal. | property tests |
+| F4 | **Never crashes.** Any bytes give a track or a refusal. | property tests |
+| F5 | **Agrees with others.** Every record matches an independent decoder. | `npm run verify:samples`, 115 public files |
+
+## FIT input
+
+- Only the time, latitude and longitude of `record` messages are used. Laps are
+  found from positions, as for CSV.
+- Angles are whole numbers of 180/2³¹ degrees. They convert to 1e-7 degrees as
+  exact fractions, rounded to nearest, ties away from zero.
+- Joined files read as one ride. Both byte orders, compressed times and developer
+  fields are supported.
+- A record is reported and skipped if it has no calendar time, no position, a
+  latitude past 90°, or a time not later than the previous accepted sample.
+- A file that ends early, has a wrong checksum or stops making sense still loads
+  what was readable, with a warning. In such a file, a time more than a day after
+  the previous sample is skipped, because it is more likely damage than a pause.
+- A file with no positions, such as an indoor ride, is refused with that reason.
+- ZIP and GZIP files are refused with advice to unzip them.
 
 ## CSV input
 
@@ -141,7 +166,8 @@ generated inputs and requiring identical results.
 
 A row is reported and skipped if it has the wrong number of fields, a missing or
 invalid required value, or a time not later than the previous accepted sample.
-The page shows how many rows were skipped, with line numbers and reasons.
+The page shows how many rows were skipped for each reason, with the first three
+line numbers. Refusals and damage are red; skipped rows are not.
 
 The whole file is refused, with a reason, if a required column is missing, no
 valid samples remain, or neighboring longitudes differ by more than 180°.
@@ -202,11 +228,11 @@ Each view answers one question and shows nothing else.
 | `core` | tracks, `positionAt`, offsets and suggestions, slider range | nothing |
 | `compare` | laps, matching by place, time lost | `core` |
 | `readers/csv` | text to a track plus errors | `core` |
+| `readers/fit` | FIT bytes to a track plus errors | `core` |
 | `view` | map, cards, chart, slider | `core` |
 | `app` | load files, hold state, connect the rest | all |
 
-A future `readers/fit` has the same shape as `readers/csv`. Readers never import
-each other.
+Both readers return the same `ReadResult`, and never import each other.
 
 ## Rules enforced in CI
 
@@ -266,6 +292,7 @@ Slice 1's fixed starting time is replaced by the slider in slice 2.
   lines up first samples, not first movement.
 - Groups from different days. Every ride is lined up with the first one, so two
   rides recorded together on another day lose the gap between their starts.
-- A bad row with a time far in the future. The rows after it are reported as out
+- Longitude 179.9999999 in FIT, whose code means "no position".
+- A bad row with a time far in the future, in a CSV or an undamaged FIT file. The rows after it are reported as out
   of order until the times catch up.
 - Any proof about the TypeScript itself. See ADR-0001.

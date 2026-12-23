@@ -382,6 +382,10 @@ input[type='number'] {
   overflow-y: auto;
   overflow-wrap: anywhere;
   font-size: 0.9375rem;
+  color: var(--soft-ink);
+}
+
+.problems .serious {
   color: #9c1212;
 }
 

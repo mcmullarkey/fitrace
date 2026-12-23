@@ -8,7 +8,7 @@ export type OnFiles = (files: readonly File[]) => void
 export function createPicker(onFiles: OnFiles): { input: HTMLInputElement; pick: () => void } {
   const input = element('input', 'visually-hidden')
   input.type = 'file'
-  input.accept = '.csv,text/csv'
+  input.accept = '.fit,.csv,text/csv'
   input.multiple = true
   input.tabIndex = -1
   input.ariaLabel = 'Ride files'
@@ -25,7 +25,7 @@ export function createIntro(container: HTMLElement, pick: () => void, onShowTile
     element('h1', '', 'See where the time went'),
     element('p', '', 'Add two rides of the same course, yours or a rival’s, or one ride with several laps.'),
     button('primary', pick, 'Choose ride files'),
-    element('p', 'note', 'Or drop CSV files anywhere on this page. Each needs timestamp, lat and lon columns.'),
+    element('p', 'note', 'Or drop them anywhere on this page. FIT files from a bike computer work, and so do CSV files with timestamp, lat and lon columns.'),
     tiles.control,
   )
   return (scene: Scene) => {

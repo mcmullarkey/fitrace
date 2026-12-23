@@ -5,6 +5,7 @@ export default {
     { from: { path: '^src/core/' }, to: { path: '^src/core/' } },
     { from: { path: '^src/compare/' }, to: { path: '^src/(core|compare)/' } },
     { from: { path: '^src/readers/' }, to: { path: '^src/core/' } },
+    { from: { path: '^src/readers/fit/' }, to: { path: '^src/readers/fit/' } },
     { from: { path: '^src/view/' }, to: { path: ['^src/(core|view)/', 'node_modules/(@types/)?leaflet/'] } },
     { from: { path: '^src/app/' }, to: { path: '^src/' } },
   ],

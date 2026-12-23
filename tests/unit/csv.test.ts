@@ -9,6 +9,8 @@ test('reads required columns in any order and ignores the rest', () => {
   const result = readCsv(`power,lon,timestamp,lat\n,-0.17,${at(0)},51.507\n`)
   expect(result).toEqual({
     kind: 'loaded',
+    rowName: 'line',
+    warning: undefined,
     track: [{ time: 1780308000000, lat: 515_070_000, lon: -1_700_000 }],
     skipped: [],
   })
@@ -42,7 +44,7 @@ test.each([
   expect(readCsv(`${HEADER}\n${at(0)},1,2\n${row}`)).toMatchObject({
     kind: 'loaded',
     track: { length: 1 },
-    skipped: [{ line: 3, reason }],
+    skipped: [{ row: 3, reason }],
   })
 })
 

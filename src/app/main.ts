@@ -1,15 +1,13 @@
 /** Holds the loaded rides and settings, and redraws the view when they change. */
 import { analyze, comparisonScene, gapsAt, measure, type Analysis } from './comparison.ts'
 import { shortNames } from './names.ts'
+import { readFile, type LoadedFile } from './read-file.ts'
 import { ridePositionAt, suggestOffset, type Ride, type Suggestion } from '../core/ride.ts'
 import { nearestIn, timelineOf, type Timeline } from '../core/timeline.ts'
-import type { Track } from '../core/track.ts'
 import { seconds, type Millis } from '../core/units.ts'
-import { readCsv, type ReadResult } from '../readers/csv.ts'
 import { createView } from '../view/index.ts'
 import type { ComparisonScene, CourseStretch, FileProblem, Pair, Scene, ViewName } from '../view/scene.ts'
 
-type LoadedFile = { readonly name: string; readonly track: Track }
 type Rider = Ride & {
   readonly file: string
   readonly name: string
@@ -98,27 +96,6 @@ function withRider(riders: readonly Rider[], { name, track }: LoadedFile): reado
 function withShortNames(riders: readonly Rider[]): readonly Rider[] {
   const names = shortNames(riders.map(({ file }) => file))
   return riders.map((rider, index) => ({ ...rider, name: names[index] ?? rider.file }))
-}
-
-async function readFile(file: File): Promise<{ rides: LoadedFile[]; problems: FileProblem[] }> {
-  const text = await file.text().catch(() => undefined)
-  if (text === undefined) {
-    return { rides: [], problems: [{ file: file.name, message: 'could not be read' }] }
-  }
-  const result = readCsv(text)
-  const name = file.name.replace(/\.csv$/i, '')
-  return {
-    rides: result.kind === 'loaded' ? [{ name, track: result.track }] : [],
-    problems: messagesOf(result).map((message) => ({ file: file.name, message })),
-  }
-}
-
-function messagesOf(result: ReadResult): string[] {
-  const refusal = result.kind === 'refused' ? [`refused, ${result.reason}`] : []
-  const { skipped } = result
-  const summary = skipped.length > 0 ? [`skipped rows: ${String(skipped.length)}`] : []
-  const rows = skipped.map(({ line, reason }) => `line ${String(line)}, ${reason}`)
-  return [...refusal, ...summary, ...rows]
 }
 
 function withTimeInRange(next: State): State {
