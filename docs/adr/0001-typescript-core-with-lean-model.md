@@ -1,6 +1,8 @@
 # ADR-0001: TypeScript core, checked against a Lean model
 
-Status: accepted, 2026-12-22
+Status: accepted, 2026-12-22. Superseded in part by
+[ADR-0005](0005-prove-generated-lean.md): the Lean is now generated from the
+TypeScript, not written by hand.
 
 ## Context
 

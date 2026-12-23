@@ -117,15 +117,18 @@ Rides are compared by place, not by clock. See
 | | Property | Checked by |
 |---|---|---|
 | P1 | **Valid track.** At least one sample; times strictly increase; latitude is within ±90° and longitude within ±180°; neighboring longitudes differ by at most 180°. | types, property tests |
-| P2 | **Exact.** At a sample's time, the result is `Live` at that sample. | Lean, comparison |
-| P3 | **Between.** An interpolated latitude lies between its two neighbors' latitudes, inclusive. The same holds for longitude. | Lean, comparison |
-| P4 | **No invention.** The result is `Live` only at a sample's time or inside a hole of 5,000 ms or less. | Lean, comparison |
-| P5 | **Offset.** Adding `d` to every sample time and asking at `t` gives the same result as asking the original track at `t - d`. | Lean, comparison |
+| P2 | **Right pair.** From one sample until the next, the result comes from exactly those two. Before the first sample it is `NotStarted`; at the last it is `Live` there; after it, `Finished` there. At any sample's time it is `Live` at that sample. | Lean, comparison |
+| P3 | **On schedule.** Inside a hole of 5,000 ms or less, the result is `Live`, within 1e-7 degrees of steady straight-line travel between the two samples, and never outside them. | Lean, comparison |
+| P4 | **No invention.** Strictly inside a hole longer than 5,000 ms, the result is `Gap`. | Lean, comparison |
+| P5 | **Offset.** Adding `d` to every sample time and asking at `t` gives the same result as asking the original track at `t - d`. | property tests |
 | P6 | **Independence.** Loading, removing or offsetting one rider never changes another rider's result at a given slider time. | property tests |
 | P7 | **Nothing silently dropped.** Every non-blank CSV row, and every FIT record, becomes one sample or one reported error. | property tests |
 
-"Comparison" means running the Lean model and the TypeScript on the same
-generated inputs and requiring identical results.
+P2 to P4 cover every time exactly once. They are proven about Lean generated from
+`src/core/position.ts`, for every track that satisfies P1. "Comparison" means
+running that Lean and the TypeScript on the same random rides and requiring
+identical results. See [ADR-0005](adr/0005-prove-generated-lean.md) for what is
+still trusted.
 
 ### Reading FIT
 
@@ -245,7 +248,7 @@ Both readers return the same `ReadResult`, and never import each other.
 | `any`, `as`, `!` | everywhere (`as const` is fine) | a type guard that checks the value |
 | DOM, network, map library | everywhere except `view` and `app` | pass in plain data |
 | lint suppressions | everywhere | fix the cause or change the rule |
-| comments | everywhere except one short header per module | names, types, lint messages |
+| comments | everywhere except one short header per module and `//@` contracts that Lean checks | names, types, lint messages |
 
 Each custom lint message says what to do instead. When a mistake repeats:
 redesign so it cannot be written; otherwise add a lint rule; then clean up old
@@ -253,13 +256,11 @@ examples; only then write prose.
 
 ## Evidence
 
-- **Proofs:** CI rejects `sorry` and any new axiom. Lean also proves that valid
-  tracks producing each of the four results exist, so the theorems are not
-  vacuous.
-- **Comparison:** generated tracks include one-sample tracks, holes of exactly
-  5,000 and 5,001 ms, negative coordinates, and times on and beside samples.
-- **Mutation check:** changing `>` to `>=` in the gap test, or `floor` to
-  truncation, must make the comparison fail.
+- **Proofs:** `npm run prove` rejects `sorry`, any new axiom, and Lean that does
+  not match the TypeScript. A track satisfying the contract is shown to exist, so
+  the theorems are not vacuous.
+- **Comparison:** random tracks include one-sample tracks, holes of exactly 5,000
+  and 5,001 ms, negative coordinates, and times on and beside samples.
 - **Feature map:** `docs/feature-map.md` lists each feature, how to exercise it
   and what proves it works. A rodney script runs it and saves screenshots.
 - **UI fuzzing:** after the slider works, random loads, drags and offsets check
@@ -276,7 +277,7 @@ examples; only then write prose.
 | 5 | load two rides of the same loop | the time lost per lap, the course colored by it, and the costliest spots |
 | 6 | open the app | three single-purpose views, a race clock, live gaps and a measurable time-gap chart |
 | 6b | click "Walk me through them" | one spot at a time, with both riders' speeds in mph; then guided loading, which asks for your ride and what to compare it with |
-| 7 | run the checks | P2–P5 and L1–L3 proven, and Lean and TypeScript agree |
+| 7 | run `npm run prove` | P2–P4 proven, and Lean and TypeScript agree; L1–L3 later |
 
 Slice 1's fixed starting time is replaced by the slider in slice 2.
 

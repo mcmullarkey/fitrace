@@ -41,6 +41,16 @@ npm run verify:samples   # compare the FIT reader with another on public files
 The [spec](docs/spec.md) defines correct behavior, and the
 [feature map](docs/feature-map.md) shows how each feature is checked.
 
+The function that decides where each rider is, [`positionAt`](src/core/position.ts),
+is proven correct in Lean for every valid ride. The [decision
+record](docs/adr/0005-prove-generated-lean.md) says what that covers and what it
+trusts. You need Lean only to change that function. The setup takes about 11 GB:
+
+```sh
+scripts/setup-lean.sh   # installs LemmaScript and Velvet beside this folder
+npm run prove           # needs elan, the Lean version manager
+```
+
 Never commit a real ride: it shows where someone was. Every ride in this
 repository is generated.
 
