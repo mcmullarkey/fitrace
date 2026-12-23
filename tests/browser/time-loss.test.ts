@@ -40,7 +40,7 @@ async function shown(): Promise<Shown> {
   const spots = await rodney('js', spotData('spot'))
   const lostMs = await rodney('js', spotData('lostMs'))
   return {
-    headline: await rodney('text', '[data-headline]'),
+    headline: await rodney('js', `document.querySelector('[data-headline]').textContent`),
     spots: spots.split(','),
     seconds: lostMs.split(',').map((ms) => Number(ms) / 1000),
   }
@@ -60,6 +60,56 @@ test('two riders: the total and the place where the time went are both found', a
   await rodney('waitidle')
   await rodney('screenshot', '-w', '1200', '-h', '900', 'screenshots/time-loss.png')
 })
+
+test('dragging across the chart measures that stretch', async () => {
+  await loadLoops('slow', '2026-06-01T10:00:03Z', { laps: 3, slow: slowSpot })
+  await loadLoops('fast', '2026-06-01T10:00:00Z', { laps: 3 })
+  expect(await dragChart(350, 550)).toMatch(/^3[45]\d–5[45]\d m \+(9\.[5-9]|10\.\d) s$/)
+  expect(await dragChart(1_100, 700)).toMatch(/^(69|70)\d–(109|110)\d m [+−]0\.\d s$/)
+  await rodney('js', `document.querySelector('[data-clear]').click()`)
+  expect(await rodney('visible', '[data-selection]').catch(() => 'hidden')).toBe('hidden')
+})
+
+test('the gap at the finish is the head start plus all the time lost', async () => {
+  await loadLoops('slow', '2026-06-01T10:00:03Z', { laps: 3, slow: slowSpot })
+  await loadLoops('fast', '2026-06-01T10:00:00Z', { laps: 3 })
+  await moveSlider('Number(slider.max)')
+  expect(await rodney('js', gapOf(1))).toBe('Leader')
+  expect(await rodney('js', gapOf(0))).toMatch(/^\+3[23]\.\d s$/)
+  await moveSlider('Number(slider.min) + 65000')
+  expect(await rodney('text', '[data-clock]')).toBe('1:05')
+})
+
+const gapOf = (rider: number) => `document.querySelectorAll('[data-gap]')[${String(rider)}].textContent`
+
+async function moveSlider(value: string): Promise<void> {
+  await rodney(
+    'js',
+    `(() => {
+      const slider = document.querySelector('[type=range]')
+      slider.value = String(${value})
+      slider.dispatchEvent(new Event('input', { bubbles: true }))
+    })()`,
+  )
+}
+
+function dragChart(fromMeters: number, toMeters: number): Promise<string> {
+  return rodney(
+    'js',
+    `(() => {
+      const chart = document.querySelector('[data-chart]')
+      const box = chart.getBoundingClientRect()
+      const send = (type, meters) => chart.dispatchEvent(new PointerEvent(type, {
+        bubbles: true, button: 0, clientX: box.left + (meters / 1200) * box.width, clientY: box.top + 10,
+      }))
+      send('pointerdown', ${String(fromMeters)})
+      send('pointermove', ${String((fromMeters + toMeters) / 2)})
+      send('pointermove', ${String(toMeters)})
+      send('pointerup', ${String(toMeters)})
+      return document.querySelector('[data-selection]').textContent
+    })()`,
+  )
+}
 
 test('the same rider on another day compares the same way', async () => {
   await loadLoops('october', '2026-10-01T08:00:00Z', { laps: 2, slow: slowSpot })

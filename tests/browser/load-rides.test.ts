@@ -36,6 +36,17 @@ test('loading two rides shows both paths, and a dot for the one already riding',
   expect(await rodney('count', '.leaflet-overlay-pane path')).toBe('2')
 })
 
+test('dropping a file on the page loads it', async () => {
+  const drop = `(() => {
+    const files = new DataTransfer()
+    files.items.add(new File(['timestamp,lat,lon\\n2026-06-01T10:00:00Z,51.5,-0.17\\n'], 'dropped.csv'))
+    document.body.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: files }))
+  })()`
+  await rodney('js', drop)
+  await rodney('waitstable')
+  expect(await dotLabels()).toBe('dropped: Live at 51.5000000, -0.1700000')
+})
+
 test('skipped rows are listed with their line and reason', async () => {
   await load('rider-b')
   expect(await rodney('text', '[data-problems]')).toContain('line 5')
