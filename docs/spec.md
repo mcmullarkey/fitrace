@@ -1,0 +1,184 @@
+# fitrace v1 spec
+
+Status: accepted, 2026-12-22
+
+fitrace replays several recorded rides on one map. You load the files, drag a
+time slider, and see where every rider was at that moment.
+
+"Correct" means the software matches this document. If this document is wrong,
+change it first.
+
+Related: [rider status diagram](state-diagram.md),
+[ADR-0001](adr/0001-typescript-core-with-lean-model.md)
+
+## What the user can do
+
+1. Load one or more CSV files from their computer.
+2. See each ride's path on a map, with one colored dot per rider.
+3. Drag a slider to choose the time. Every dot shows that same time.
+4. Give a rider an offset in whole seconds. The default is 0.
+5. Turn off street map tiles.
+
+Not in v1: play button, statistics, accounts, a server, saved sessions, or FIT
+files. FIT support comes after v1 as a second reader.
+
+## Definitions
+
+- **Time**: integer milliseconds since 1970-01-01 UTC (`Millis`).
+- **Coordinate**: integer count of 0.0000001 degrees. Latitude (`LatE7`) and
+  longitude (`LonE7`) are different types, so they cannot be swapped.
+- **Sample**: a time, a latitude and a longitude.
+- **Track**: the samples of one ride. A track can only be built if it satisfies
+  P1.
+- **Hole**: the time between two neighboring samples.
+- **Offset `d`**: moves a rider on the shared timeline. With `d` = +5 s, the
+  rider reaches every point 5 s later on the slider.
+
+## positionAt
+
+`positionAt(track, u)` returns exactly one of these, where `u` is a time on the
+rider's own recording:
+
+| Condition | Result |
+|---|---|
+| `u` is before the first sample | `NotStarted` |
+| `u` is after the last sample | `Finished`, carrying the last sample |
+| `u` equals a sample's time | `Live` at that sample |
+| `u` is inside a hole of 5,000 ms or less | `Live`, interpolated |
+| `u` is inside a hole of more than 5,000 ms | `Gap` |
+
+At slider time `t`, a rider with offset `d` is shown at
+`positionAt(track, t - d)`.
+
+Interpolation between samples `a` and `b` applies to latitude and longitude
+separately:
+
+```
+a + floor((b - a) * (u - time_a) / (time_b - time_a))
+```
+
+`floor` rounds toward negative infinity. The product stays below 9 × 10^12, so
+JavaScript represents it exactly. That relies on the 5,000 ms limit and on the
+180° rule in P1.
+
+## Properties
+
+| | Property | Checked by |
+|---|---|---|
+| P1 | **Valid track.** At least one sample; times strictly increase; latitude is within ±90° and longitude within ±180°; neighboring longitudes differ by at most 180°. | types, property tests |
+| P2 | **Exact.** At a sample's time, the result is `Live` at that sample. | Lean, comparison |
+| P3 | **Between.** An interpolated latitude lies between its two neighbors' latitudes, inclusive. The same holds for longitude. | Lean, comparison |
+| P4 | **No invention.** The result is `Live` only at a sample's time or inside a hole of 5,000 ms or less. | Lean, comparison |
+| P5 | **Offset.** Adding `d` to every sample time and asking at `t` gives the same result as asking the original track at `t - d`. | Lean, comparison |
+| P6 | **Independence.** Loading, removing or offsetting one rider never changes another rider's result at a given slider time. | property tests |
+| P7 | **Nothing silently dropped.** Every non-blank data row becomes one sample or one reported error. | property tests |
+
+"Comparison" means running the Lean model and the TypeScript on the same
+generated inputs and requiring identical results.
+
+## CSV input
+
+- The header must contain `timestamp`, `lat` and `lon`, in any order. Other
+  columns are ignored.
+- Timestamps are ISO 8601 in UTC, ending in `Z`, with at most three fractional
+  digits.
+- Coordinates are decimal degrees, converted from text without going through
+  floating point. Digits past the seventh round to nearest, ties away from zero.
+- Quoted fields are not supported. A row containing `"` is an error.
+- A byte order mark and Windows line endings are accepted.
+
+A row is reported and skipped if it has the wrong number of fields, a missing or
+invalid required value, or a time not later than the previous accepted sample.
+The page shows how many rows were skipped, with line numbers and reasons.
+
+The whole file is refused, with a reason, if a required column is missing, no
+valid samples remain, or neighboring longitudes differ by more than 180°.
+
+## Screen behavior
+
+- The slider runs from the earliest offset start to the latest offset finish,
+  widened to whole seconds, in steps of 1 s. It begins at the start.
+- Changing a rider or offset recalculates the range. The selected time stays put
+  unless it falls outside the new range; then it moves to the nearest end.
+- The selected time is shown in UTC and labeled as such.
+- Each rider's legend entry shows the file name, color and status. Color is never
+  the only way to identify a status.
+- A solid dot is drawn only when the rider is `Live`. A `Finished` rider keeps a
+  faded dot at the last sample. `NotStarted` and `Gap` have no dot. The legend
+  always states the status in words.
+- Path lines break at holes of more than 5,000 ms.
+
+## Privacy
+
+- Ride files are read in the browser and never uploaded.
+- Map tiles are on by default. Requesting them tells the tile provider which area
+  is being viewed.
+- No tiles are requested before the first ride loads, so a user can turn them off
+  first. Once off, no new tile requests are made. Dots and paths still work.
+- The repository contains only synthetic rides. Real rides go in `rides/`, which
+  is ignored by git.
+
+## Modules
+
+| Module | Responsibility | May import |
+|---|---|---|
+| `core` | tracks, `positionAt`, offsets, slider range | nothing |
+| `readers/csv` | text to a track plus errors | `core` |
+| `view` | map, dots, slider, legend | `core` |
+| `app` | load files, hold state, connect the rest | all |
+
+A future `readers/fit` has the same shape as `readers/csv`. Readers never import
+each other.
+
+## Rules enforced in CI
+
+| Banned | Where | Instead |
+|---|---|---|
+| imports outside the table above | everywhere | move shared types to `core` |
+| `setTimeout`, `setInterval`, `requestAnimationFrame` | everywhere | redraw on user input |
+| `Date` | everywhere except one time module | `Millis` |
+| plain `number` for a time or coordinate | exported `core` functions (by review, not lint) | `Millis`, `LatE7`, `LonE7` |
+| `any`, `as`, `!` | everywhere (`as const` is fine) | a type guard that checks the value |
+| DOM, network, map library | everywhere except `view` and `app` | pass in plain data |
+| lint suppressions | everywhere | fix the cause or change the rule |
+| comments | everywhere except one short header per module | names, types, lint messages |
+
+Each custom lint message says what to do instead. When a mistake repeats:
+redesign so it cannot be written; otherwise add a lint rule; then clean up old
+examples; only then write prose.
+
+## Evidence
+
+- **Proofs:** CI rejects `sorry` and any new axiom. Lean also proves that valid
+  tracks producing each of the four results exist, so the theorems are not
+  vacuous.
+- **Comparison:** generated tracks include one-sample tracks, holes of exactly
+  5,000 and 5,001 ms, negative coordinates, and times on and beside samples.
+- **Mutation check:** changing `>` to `>=` in the gap test, or `floor` to
+  truncation, must make the comparison fail.
+- **Feature map:** `docs/feature-map.md` lists each feature, how to exercise it
+  and what proves it works. A rodney script runs it and saves screenshots.
+- **UI fuzzing:** after the slider works, random loads, drags and offsets check
+  that every dot matches `positionAt`.
+
+## Build order
+
+| Slice | When I do this | I see this |
+|---|---|---|
+| 1 | load two CSVs | two paths, and two dots at the time the last rider starts; tiles can be turned off |
+| 2 | drag the slider | both dots move to the same selected time |
+| 3 | drag into a hole or past a finish | no dot in the hole, a faded dot after the finish, and paths that break at holes |
+| 4 | set an offset of +5 s | that rider reaches every point 5 s later |
+| 5 | run the checks | P2–P5 proven, and Lean and TypeScript agree |
+
+Slice 1's fixed starting time is replaced by the slider in slice 2.
+
+## Not covered
+
+- Map drawing. The map library is trusted to put a coordinate in the right place.
+- Device accuracy: GPS error, and whether each device's clock was right.
+- Rides that cross 180° longitude, which are refused.
+- Rides from different days, which need a large manual offset to overlap.
+- A bad row with a time far in the future. The rows after it are reported as out
+  of order until the times catch up.
+- Any proof about the TypeScript itself. See ADR-0001.
