@@ -43,7 +43,12 @@ export function createPanel(container: HTMLElement, events: PanelEvents): (scene
   slider.addEventListener('input', () => {
     events.onTime(millis(slider.valueAsNumber))
   })
-  const timeControl = labeled('Time', time, slider)
+  const hint = document.createElement('p')
+  hint.id = 'slider-hint'
+  hint.append('Click the slider dot, then press ', key('←'), ' or ', key('→'), ' to move 1 second.')
+  slider.setAttribute('aria-describedby', hint.id)
+  const timeControl = document.createElement('section')
+  timeControl.append(labeled('Time', time, slider), hint)
   const legend = document.createElement('ul')
   legend.className = 'legend'
   const problems = document.createElement('ul')
@@ -94,6 +99,12 @@ function showPlayhead(
   slider.value = String(time)
   slider.ariaValueText = formatUtc(time)
   output.textContent = formatUtc(time)
+}
+
+function key(name: string): HTMLElement {
+  const element = document.createElement('kbd')
+  element.textContent = name
+  return element
 }
 
 function labeled(text: string, ...controls: HTMLElement[]): HTMLLabelElement {

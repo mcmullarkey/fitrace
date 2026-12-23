@@ -8,6 +8,7 @@ screenshots to `screenshots/`.
 |---|---|---|
 | Load rides | add `rider-a.csv`, then `rider-b.csv` | two paths; the time is 10:00:00 UTC, when only rider-a has started, so one dot |
 | Slider | visit all 66 positions in shuffled order | at each one, the time shown and both dots match `positionAt` |
+| Slider hint | load a ride | text under the slider says to click its dot and press ← or → to move 1 second |
 | Skipped rows | add `rider-b.csv` | the panel names line 5 and the reason |
 | Refused file | add `no-latitude.csv` | the panel names the missing column; no dot appears |
 | Street tiles on | add a ride | tiles are requested from OpenStreetMap |

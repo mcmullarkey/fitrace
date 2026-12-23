@@ -37,7 +37,7 @@ ul {
   overflow-wrap: anywhere;
 }
 
-label:has([type='file'], [type='range']):not([hidden]) {
+label:has([type='file'], [type='range']) {
   display: grid;
   gap: 0.25rem;
 }
@@ -56,6 +56,23 @@ label:has([type='file'], [type='range']):not([hidden]) {
 [type='range'] {
   width: 100%;
   margin: 0;
+}
+
+[type='range']:focus {
+  outline: 2px solid #0b6e99;
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+
+#slider-hint {
+  margin-top: 0.5rem;
+}
+
+kbd {
+  padding: 0 0.3rem;
+  border: 1px solid #b8c0c8;
+  border-radius: 3px;
+  font: inherit;
 }
 
 [data-tiles] {
