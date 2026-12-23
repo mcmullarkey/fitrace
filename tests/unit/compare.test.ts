@@ -73,7 +73,8 @@ test('the result does not depend on when either ride happened', () => {
   const theirs = loopRide({ laps: 2, noiseMeters: 1.5 })
   const mine = loopRide({ laps: 2, noiseMeters: 1.5, slow })
   const course = courseFrom(theirs)
-  expect(lapsOf(course, shifted(mine, 86_400_000 * 30))).toEqual(lapsOf(course, mine))
+  const splits = (ride: Track) => lapsOf(course, ride).map(({ ms, isKnown }) => ({ ms, isKnown }))
+  expect(splits(shifted(mine, 86_400_000 * 30))).toEqual(splits(mine))
 })
 
 test('a detour is marked as unknown, and the rest still compares', () => {

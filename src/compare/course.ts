@@ -1,11 +1,13 @@
 /** The shared course, and each ride's laps of it timed at the same points. */
 import type { Track } from '../core/track.ts'
-import { millis } from '../core/units.ts'
+import { millis, type Millis } from '../core/units.ts'
 import { findLoop } from './loop.ts'
 import { matchToCourse } from './match.ts'
 import { evenlySpaced, flatMapAround, lengthOf, pathOf, type FlatMap, type Fix, type Place } from './path.ts'
 import { gateAt, passes, pathBetween, type Gate } from './passes.ts'
 import type { Splits } from './splits.ts'
+
+export type Lap = Splits & { readonly start: Millis }
 
 export type Course = {
   readonly kind: 'Loop' | 'OneWay'
@@ -40,14 +42,17 @@ export function courseOf(track: Track): Course | undefined {
   return courseAlong(path, 'OneWay', flatMap, gateAt(first, second), finish)
 }
 
-export function lapsOf(course: Course, track: Track): Splits[] {
+export function lapsOf(course: Course, track: Track): Lap[] {
   const path = pathOf(track, course.flatMap)
   const { start, finish, length } = course
   const cuts = course.kind === 'Loop' ? cutAt(path, start, finish, length) : cutOnce(path, course)
   return cuts
     .filter((cut) => Math.abs(lengthOf(cut) / length - 1) <= LENGTH_TOLERANCE)
-    .map((cut) => matchToCourse(course.points, evenlySpaced(cut, course.points.length - 1)))
-    .map(({ ms, isKnown }) => ({ ms: ms.map((at) => millis(Math.round(at))), isKnown }))
+    .map((cut) => {
+      const { ms, isKnown } = matchToCourse(course.points, evenlySpaced(cut, course.points.length - 1))
+      const start = millis(Math.round(cut[0]?.ms ?? 0))
+      return { start, ms: ms.map((at) => millis(Math.round(at))), isKnown }
+    })
 }
 
 function cutAt(path: readonly Fix[], start: Gate, finish: Gate, length: number): Fix[][] {
