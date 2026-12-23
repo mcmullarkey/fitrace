@@ -41,3 +41,7 @@ The [spec](docs/spec.md) defines correct behavior, and the
 
 Never commit a real ride: it shows where someone was. Every ride in this
 repository is generated.
+
+## License
+
+[MIT](LICENSE)
