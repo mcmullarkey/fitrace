@@ -17,7 +17,12 @@ screenshots to `screenshots/`.
 | Time lost to another rider | add two generated rides of one loop, where one loses 10 s per lap between 400 and 500 m | the headline says 9.5 to 10.5 s per lap, and the top spot starts within 20 m of 400 m |
 | Time lost to yourself | add two rides from different months, or one ride with several laps | the later ride against the earlier; or the slowest lap against the fastest |
 | Measure a stretch | drag across the chart from 350 to 550 m, where 10 s is lost | the selection reads 9.5 to 10.9 s; a drag elsewhere reads under 1 s |
-| Return from a spot | click a spot, then "Show whole course" | the whole course is visible between the cards |
+| Return from a spot | click a spot, then "Show whole course" | the map leaves and then returns to showing the whole course |
+| One question per view | open each view in turn | only that view's parts are visible |
+| Spot summary | load rides that differ over 800 m | the summary equals the sum of the listed spots |
+| Measure by typing | type 350 and 550 in Compare laps | the same result as dragging |
+| Remove all rides | Settings, then "Remove all rides" | the first screen returns, and rides can be loaded again |
+| Readability | open every view and Settings | no text under 16 px, no control under 44 px, no contrast under 4.5 |
 | Live gap | generated rides 3 s apart, one losing 10 s on each of 3 laps; go to the end | the leader is marked, and the other is 32 to 34 s behind |
 | Race clock | move 65 s from the start | the clock reads 1:05 |
 | Drop files | drop a CSV on the page | its rider appears |

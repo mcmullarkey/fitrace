@@ -1,24 +1,16 @@
-/** One lasting card per rider, so typing in an offset box survives a redraw. */
-import type { Position } from '../core/position.ts'
+/** One lasting offset box per rider, so typing survives a redraw. */
 import { parseSeconds, type Seconds } from '../core/units.ts'
-import { button, element, signedDuration } from './dom.ts'
-import { colorOf, initialOf, type LiveGap, type NamedSuggestion, type Scene, type SceneRider } from './scene.ts'
+import { button, element } from './dom.ts'
+import type { NamedSuggestion, Scene, SceneRider } from './scene.ts'
 
 export type OnOffset = (riderIndex: number, offset: Seconds) => void
 
 type Row = { readonly item: HTMLLIElement; readonly show: (rider: SceneRider) => void }
 
-const STATUS_WORDS: Record<Position['status'], string> = {
-  NotStarted: 'Not started',
-  Live: 'Live',
-  Gap: 'No data',
-  Finished: 'Finished',
-}
-
-export function createLegend(container: HTMLElement, onOffset: OnOffset) {
+export function createTiming(container: HTMLElement, onOffset: OnOffset) {
   const rows: Row[] = []
   return ({ riders }: Scene) => {
-    container.hidden = riders.length === 0
+    for (const { item } of rows.splice(riders.length)) item.remove()
     riders.forEach((rider, index) => {
       const row = rows[index] ?? createRow(index, onOffset)
       if (rows[index] === undefined) {
@@ -31,22 +23,14 @@ export function createLegend(container: HTMLElement, onOffset: OnOffset) {
 }
 
 function createRow(index: number, onOffset: OnOffset): Row {
-  const badge = element('span', 'badge')
-  badge.style.backgroundColor = colorOf(index)
-  const status = element('span', 'status')
-  const name = element('span', 'name')
-  const title = element('span', 'rider', name, element('span', 'separator', ' · '), status)
-  title.dataset['rider'] = ''
-  const gap = element('strong', 'gap')
-  gap.dataset['gap'] = ''
-
+  const name = element('strong', '')
   const box = element('input', '')
   box.type = 'number'
   box.step = '1'
   const suggestion = element('p', 'note')
   let offsetInUse = ''
   let suggested: Seconds | undefined
-  const useSuggested = button('quiet', () => {
+  const useSuggested = button('secondary', () => {
     if (suggested !== undefined) onOffset(index, suggested)
   }, 'Use suggested')
   box.addEventListener('input', () => {
@@ -54,41 +38,19 @@ function createRow(index: number, onOffset: OnOffset): Row {
     if (offset !== undefined) onOffset(index, offset)
   })
   box.addEventListener('blur', () => { box.value = offsetInUse })
-
-  const summary = element('summary', '')
-  const timing = element(
-    'details',
-    'timing',
-    summary,
-    element('label', '', 'Show this rider ', box, ' s later'),
-    element('p', 'note', 'Use a minus sign for earlier.'),
-    suggestion,
-    useSuggested,
-  )
-
   return {
-    item: element('li', 'card', badge, title, gap, timing),
+    item: element('li', '', element('label', '', 'Show ', name, ' ', box, ' seconds later'), suggestion, useSuggested),
     show: (rider) => {
-      badge.textContent = initialOf(rider.name)
       name.textContent = rider.name
-      title.title = rider.name
       box.ariaLabel = `Offset for ${rider.name} in seconds`
-      status.textContent = STATUS_WORDS[rider.position.status]
-      gap.textContent = gapText(rider.gap)
       offsetInUse = String(rider.offset)
       suggested = rider.suggestion?.offset
-      summary.textContent = rider.offset === 0 ? 'Adjust timing' : `Timing adjusted by ${offsetInUse} s`
       if (parseSeconds(box.value) !== rider.offset) box.value = offsetInUse
       suggestion.textContent = rider.suggestion ? explain(rider.suggestion) : ''
       suggestion.hidden = rider.suggestion === undefined
       useSuggested.hidden = suggested === undefined || suggested === rider.offset
     },
   }
-}
-
-function gapText(gap: LiveGap | undefined): string {
-  if (!gap) return ''
-  return gap.kind === 'Leader' ? 'Leader' : signedDuration(gap.by)
 }
 
 function explain({ offset, reason, reference }: NamedSuggestion): string {

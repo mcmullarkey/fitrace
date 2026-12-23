@@ -2,9 +2,11 @@
 type Rgb = readonly [number, number, number]
 
 const EVEN: Rgb = [176, 182, 188]
-const LOST: Rgb = [224, 79, 0]
+const LOST: Rgb = [200, 66, 0]
 const GAINED: Rgb = [20, 104, 214]
 
+export const COURSE_COLOR = '#8d97a1'
+export const SPOT_COLOR = '#b83c00'
 export const UNKNOWN_COLOR = '#5b6570'
 
 export function lossColor(share: number): string {

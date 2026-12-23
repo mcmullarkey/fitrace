@@ -7,7 +7,7 @@ import type { Track } from '../core/track.ts'
 import { seconds, type Millis } from '../core/units.ts'
 import { readCsv, type ReadResult } from '../readers/csv.ts'
 import { createView } from '../view/index.ts'
-import type { ComparisonScene, CourseStretch, FileProblem, Pair, Scene } from '../view/scene.ts'
+import type { ComparisonScene, CourseStretch, FileProblem, Pair, Scene, ViewName } from '../view/scene.ts'
 
 type LoadedFile = { readonly name: string; readonly track: Track }
 type Rider = Ride & {
@@ -23,9 +23,11 @@ type State = {
   readonly analysis: Analysis | undefined
   readonly comparison: ComparisonScene | undefined
   readonly selection: CourseStretch | undefined
+  readonly view: ViewName
+  readonly showAllSpots: boolean
 }
 
-let state: State = {
+const NO_RIDES: State = {
   riders: [],
   time: undefined,
   problems: [],
@@ -33,7 +35,11 @@ let state: State = {
   analysis: undefined,
   comparison: undefined,
   selection: undefined,
+  view: 'Replay',
+  showAllSpots: false,
 }
+
+let state = NO_RIDES
 
 const render = createView({
   onFiles: (files) => void addFiles(files),
@@ -52,6 +58,15 @@ const render = createView({
     const pair = comparison?.result?.pair
     update({ ...state, selection: range && analysis && pair && measure(analysis, pair, range) })
   },
+  onView: (view) => {
+    update({ ...state, view, selection: undefined })
+  },
+  onMoreSpots: (showAllSpots) => {
+    update({ ...state, showAllSpots })
+  },
+  onStartOver: () => {
+    update({ ...NO_RIDES, showTiles: state.showTiles })
+  },
   onShowTiles: (showTiles) => {
     update({ ...state, showTiles })
   },
@@ -67,7 +82,8 @@ async function addFiles(files: readonly File[]): Promise<void> {
   const riders = withShortNames(loaded.flatMap(({ rides }) => rides).reduce(withRider, state.riders))
   const problems = [...state.problems, ...loaded.flatMap((file) => file.problems)]
   const analysis = analyze(riders)
-  update(withPair({ ...state, riders, problems, analysis }, analysis?.suggestedPair))
+  const next = withPair({ ...state, riders, problems, analysis }, analysis?.suggestedPair)
+  update({ ...next, view: next.comparison?.result ? 'Losses' : 'Replay' })
 }
 
 function withPair(next: State, pair: Pair | undefined): State {
@@ -116,25 +132,25 @@ function timelineFor(riders: readonly Rider[]): Timeline | undefined {
   return first && timelineOf([first, ...rest])
 }
 
-function sceneOf({ riders, time, problems, showTiles, comparison, selection, analysis }: State): Scene {
+function sceneOf(current: State): Scene {
+  const { riders, time, analysis } = current
   const timeline = timelineFor(riders)
-  if (!timeline || time === undefined) {
-    return { riders: [], playhead: undefined, comparison: undefined, selection: undefined, problems, showTiles }
-  }
+  if (!timeline || time === undefined) return { ...shared(current), riders: [], playhead: undefined }
   const gaps = analysis ? gapsAt(analysis, riders, time) : []
   return {
+    ...shared(current),
+    playhead: { timeline, time },
     riders: riders.map((rider, index) => ({
       ...rider,
       position: ridePositionAt(rider, time),
       gap: gaps[index],
       suggestion: rider.suggestion && { ...rider.suggestion, reference: riders[0]?.name ?? '' },
     })),
-    playhead: { timeline, time },
-    comparison,
-    selection,
-    problems,
-    showTiles,
   }
+}
+
+function shared({ comparison, selection, problems, showTiles, view, showAllSpots }: State) {
+  return { comparison, selection, problems, showTiles, view, showAllSpots }
 }
 
 update(state)

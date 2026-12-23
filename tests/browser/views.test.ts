@@ -54,6 +54,16 @@ test('each view shows only what its question needs', async () => {
   expect(await visibleParts()).toBe('headline spots numbers')
 })
 
+test('the summary states exactly what the listed spots add up to', async () => {
+  await loadLoops('slow', '2026-06-01T10:00:03Z', { laps: 3, slow: { from: 100, to: 900, extraSeconds: 40 } })
+  await loadLoops('fast', '2026-06-01T10:00:00Z', { laps: 3 })
+  const listed = `[...document.querySelectorAll('[data-spot]')].map((spot) => Number(spot.dataset.lostMs))`
+  const shown = `${listed}.length + ' spots cost ' + (${listed}.reduce((a, b) => a + b, 0) / 1000).toFixed(1) + ' s'`
+  const title = await rodney('text', '.losses h2')
+  expect(title).toContain(await rodney('js', shown))
+  expect(title).toContain('These 3 spots')
+})
+
 test('rides that cannot be compared open in Replay, with the reason', async () => {
   await load('rider-a')
   await load('rider-b')

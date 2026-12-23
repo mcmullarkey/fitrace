@@ -20,6 +20,8 @@ export type SceneRider = {
 
 export type FileProblem = { readonly file: string; readonly message: string }
 
+export type ViewName = 'Losses' | 'Replay' | 'Laps'
+
 export type Pair = { readonly mine: string; readonly theirs: string }
 
 export type CourseRange = { readonly from: number; readonly to: number }
@@ -32,22 +34,23 @@ export type CourseStretch = CourseRange & {
   readonly path: readonly { readonly lat: LatE7; readonly lon: LonE7 }[]
 }
 
+export type ComparisonResult = {
+  readonly pair: Pair
+  readonly mine: string
+  readonly theirs: string
+  readonly isPerLap: boolean
+  readonly lost: Millis
+  readonly meters: number
+  readonly gap: readonly Millis[]
+  readonly stretches: readonly CourseStretch[]
+  readonly spots: readonly CourseStretch[]
+  readonly isLoop: boolean
+}
+
 export type ComparisonScene = {
   readonly unmatched: readonly string[]
   readonly choices: readonly { readonly id: string; readonly label: string }[]
-  readonly result:
-    | {
-        readonly pair: Pair
-        readonly mine: string
-        readonly theirs: string
-        readonly isPerLap: boolean
-        readonly lost: Millis
-        readonly meters: number
-        readonly gap: readonly Millis[]
-        readonly stretches: readonly CourseStretch[]
-        readonly spots: readonly CourseStretch[]
-      }
-    | undefined
+  readonly result: ComparisonResult | undefined
 }
 
 export type Playhead = { readonly timeline: Timeline; readonly time: Millis }
@@ -58,6 +61,8 @@ export type Scene = {
   readonly comparison: ComparisonScene | undefined
   readonly selection: CourseStretch | undefined
   readonly showTiles: boolean
+  readonly view: ViewName
+  readonly showAllSpots: boolean
   readonly problems: readonly FileProblem[]
 }
 
@@ -69,4 +74,11 @@ export function colorOf(riderIndex: number): string {
 
 export function initialOf(name: string): string {
   return (/[\p{L}\p{N}]/u.exec(name)?.[0] ?? '?').toUpperCase()
+}
+
+const FIRST_SPOTS = 3
+
+export function shownSpots({ comparison, showAllSpots }: Scene): readonly CourseStretch[] {
+  const spots = comparison?.result?.spots ?? []
+  return showAllSpots ? spots : spots.slice(0, FIRST_SPOTS)
 }

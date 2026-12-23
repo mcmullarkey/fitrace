@@ -1,33 +1,22 @@
 /** The time gap around the course. Drag across it to measure any stretch. */
-import { button, element, signedDuration } from './dom.ts'
-import type { ComparisonScene, CourseRange, Scene } from './scene.ts'
-
-type Result = NonNullable<ComparisonScene['result']>
+import { element, signedDuration } from './dom.ts'
+import type { ComparisonResult, CourseRange, Scene } from './scene.ts'
 
 const WIDTH = 1_000
 const HEIGHT = 100
 const SVG = 'http://www.w3.org/2000/svg'
 
-export type ChartEvents = {
-  readonly onMeasure: (range: CourseRange) => void
-  readonly onClear: () => void
-}
-
-export function createChart(card: HTMLElement, { onMeasure, onClear }: ChartEvents) {
+export function createChart(card: HTMLElement, onMeasure: (range: CourseRange) => void) {
   const svg = document.createElementNS(SVG, 'svg')
   svg.setAttribute('viewBox', `0 0 ${String(WIDTH)} ${String(HEIGHT)}`)
   svg.setAttribute('preserveAspectRatio', 'none')
   svg.dataset['chart'] = ''
   svg.role = 'img'
-  const selected = element('span', 'selection')
-  selected.dataset['selection'] = ''
-  const clear = button('quiet', onClear, 'Show whole course')
-  clear.dataset['clear'] = ''
-  const prompt = element('span', 'note', 'Drag across the chart to measure any stretch')
   const finish = element('span', '')
   const total = element('strong', '')
   card.append(
-    element('header', 'chart-title', element('h2', '', 'Time gap around the course'), prompt, selected, clear),
+    element('h2', '', 'Time gap around the course'),
+    element('p', 'note', 'Where the line climbs, time was being lost. Drag across it to measure a stretch.'),
     element('div', 'plot', svg, total),
     element('footer', 'axis', element('span', '', 'Start line'), finish),
   )
@@ -55,10 +44,10 @@ export function createChart(card: HTMLElement, { onMeasure, onClear }: ChartEven
   const curve = document.createElementNS(SVG, 'g')
   svg.append(band, curve)
 
-  let drawn: Result | undefined
-  return ({ comparison, selection }: Scene) => {
+  let drawn: ComparisonResult | undefined
+  return ({ view, comparison, selection }: Scene) => {
     const result = comparison?.result
-    card.hidden = !result
+    card.hidden = view !== 'Laps' || !result
     if (!result) return
     if (result !== drawn) {
       drawn = result
@@ -69,17 +58,12 @@ export function createChart(card: HTMLElement, { onMeasure, onClear }: ChartEven
       total.textContent = signedDuration(result.lost)
       total.className = result.lost < 0 ? 'gained' : 'lost'
     }
-    for (const part of [selected, clear]) part.hidden = !selection
-    prompt.hidden = selection !== undefined
     band.setAttribute('x', String(((selection?.from ?? 0) / pieces) * WIDTH))
     band.setAttribute('width', String((((selection?.to ?? 0) - (selection?.from ?? 0)) / pieces) * WIDTH))
-    if (!selection) return
-    const amount = selection.isKnown ? signedDuration(selection.lost) : "can't compare: off course or no data"
-    selected.textContent = `${String(selection.fromMeters)}–${String(selection.toMeters)} m ${amount}`
   }
 }
 
-function curveOf(gap: Result['gap']): SVGElement[] {
+function curveOf(gap: ComparisonResult['gap']): SVGElement[] {
   const highest = Math.max(1_000, ...gap)
   const lowest = Math.min(0, ...gap)
   const y = (ms: number) => 4 + ((highest - ms) / (highest - lowest)) * (HEIGHT - 8)

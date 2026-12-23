@@ -65,6 +65,7 @@ export function comparisonScene(
       pair,
       mine: mine.name,
       theirs: theirs.name,
+      isLoop: course.kind === 'Loop',
       isPerLap: course.kind === 'Loop' && mine.isAverage && theirs.isAverage,
       lost: totalLost(mine.splits, theirs.splits),
       meters: Math.round(course.length),
