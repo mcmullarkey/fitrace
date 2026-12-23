@@ -18,6 +18,7 @@ test.each([
   ['a cast', 'export const x = 1 as number', '@typescript-eslint/consistent-type-assertions'],
   ['a non-null assertion', 'export const f = (x?: string) => x!', '@typescript-eslint/no-non-null-assertion'],
   ['an inline comment', 'export const x = 1 // why', 'fitrace/header-only-comments'],
+  ['a specification that is trusted instead of proven', '//@ assume x > 0\nexport const x = 1', 'fitrace/header-only-comments'],
   ['a second header', '/** One. */\n/** Two. */\nexport const x = 1', 'fitrace/header-only-comments'],
   ['a long header', `/**${'\n * more'.repeat(9)}\n */\nexport const x = 1`, 'fitrace/header-only-comments'],
 ])('lint rejects %s', async (_name, code, rule) => {
@@ -27,6 +28,11 @@ test.each([
 test('a lint suppression does not work', async () => {
   const code = '/* eslint-disable */\nexport const now = Date.now()'
   expect(await rulesBrokenBy(code)).toContain('no-restricted-globals')
+})
+
+test('lint accepts a specification that Lean checks', async () => {
+  const code = 'export function same(x: number): number {\n  //@ verify\n  //@ ensures \\result === x\n  return x\n}\n'
+  expect(await rulesBrokenBy(code)).toEqual([])
 })
 
 test('lint accepts a short header, and Date in the time module', async () => {
