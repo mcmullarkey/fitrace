@@ -106,7 +106,8 @@ valid samples remain, or neighboring longitudes differ by more than 180°.
 - A solid dot is drawn only when the rider is `Live`. A `Finished` rider keeps a
   faded dot at the last sample. `NotStarted` and `Gap` have no dot. The legend
   always states the status in words.
-- Path lines break at holes of more than 5,000 ms.
+- Path lines break at holes of more than 5,000 ms. A lone sample between two such
+  holes has no line.
 
 ## Privacy
 

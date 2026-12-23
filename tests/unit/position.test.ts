@@ -1,18 +1,8 @@
 import * as fc from 'fast-check'
 import { expect, test } from 'vitest'
 import { positionAt } from '../../src/core/position.ts'
-import { isTrack, type Sample, type Track } from '../../src/core/track.ts'
-import { latE7, lonE7, millis } from '../../src/core/units.ts'
-
-function track(...rows: [seconds: number, lat: number, lon: number][]): Track {
-  const samples = rows.map(([s, lat, lon]) => ({
-    time: millis(s * 1000),
-    lat: latE7(lat),
-    lon: lonE7(lon),
-  }))
-  if (!isTrack(samples)) throw new Error('fixture is not a valid track')
-  return samples
-}
+import { millis } from '../../src/core/units.ts'
+import { anyTrack, track } from './tracks.ts'
 
 const documented = track([0, 0, 0], [1, 10, -10], [2, 20, -20], [7, 70, -70], [13, 130, -130])
 
@@ -38,24 +28,6 @@ test('interpolation rounds toward negative infinity', () => {
   const position = positionAt(track([0, 0, 0], [1, 1, -1]), millis(500))
   expect(position).toEqual({ status: 'Live', lat: 0, lon: -1 })
 })
-
-const anyTrack = fc
-  .array(
-    fc.record({
-      step: fc.oneof(fc.integer({ min: 1, max: 6_000 }), fc.constantFrom(5_000, 5_001)),
-      lat: fc.integer({ min: -900_000_000, max: 900_000_000 }),
-      lon: fc.integer({ min: -1_800_000_000, max: 1_800_000_000 }),
-    }),
-    { minLength: 1, maxLength: 12 },
-  )
-  .map((rows) => {
-    let time = 0
-    return rows.map(({ step, lat, lon }): Sample => {
-      time += step
-      return { time: millis(time), lat: latE7(lat), lon: lonE7(lon) }
-    })
-  })
-  .filter((samples) => isTrack(samples))
 
 test('P2: at a sample time the result is that sample', async () => {
   await fc.assert(

@@ -2,7 +2,7 @@
 import { divIcon, latLngBounds, layerGroup, map as leafletMap, marker, polyline, tileLayer } from 'leaflet'
 import type { LatLngTuple, Marker } from 'leaflet'
 import 'leaflet/dist/leaflet.css'
-import type { Position } from '../core/position.ts'
+import { unbrokenStretches, type Position } from '../core/position.ts'
 import { formatDegrees, toDegrees, type LatE7, type LonE7 } from '../core/units.ts'
 import { colorOf, type Scene, type SceneRider } from './scene.ts'
 
@@ -23,7 +23,7 @@ export function createMap(container: HTMLElement): (scene: Scene) => void {
   return ({ riders, showTiles }) => {
     if (riders.length !== ridersInFrame) {
       ridersInFrame = riders.length
-      map.fitBounds(latLngBounds(riders.flatMap(pathOf)), { padding: [40, 40], animate: false })
+      map.fitBounds(latLngBounds(riders.flatMap(({ track }) => track.map(toLatLng))), { padding: [40, 40], animate: false })
     }
     if (showTiles && riders.length > 0) streets.addTo(map)
     else streets.remove()
@@ -64,8 +64,8 @@ function describeDot(dot: Marker, { name, position }: SceneRider, place: Place, 
   element.ariaLabel = `${name}: ${position.status} at ${formatDegrees(place.lat)}, ${formatDegrees(place.lon)}`
 }
 
-function pathOf({ track }: SceneRider): LatLngTuple[] {
-  return track.map(toLatLng)
+function pathOf({ track }: SceneRider): LatLngTuple[][] {
+  return unbrokenStretches(track).map((stretch) => stretch.map(toLatLng))
 }
 
 function toLatLng({ lat, lon }: Place): LatLngTuple {
