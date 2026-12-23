@@ -1,9 +1,13 @@
 /** Checked integer units. A value of these types has already been validated. */
 declare const unit: unique symbol
 
+//@ type int
 export type Millis = number & { readonly [unit]: 'Millis' }
+//@ type int
 export type Seconds = number & { readonly [unit]: 'Seconds' }
+//@ type int
 export type LatE7 = number & { readonly [unit]: 'LatE7' }
+//@ type int
 export type LonE7 = number & { readonly [unit]: 'LonE7' }
 
 const E7 = 10_000_000

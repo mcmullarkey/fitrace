@@ -4,6 +4,7 @@ import type { LatE7, LonE7, Millis } from './units.ts'
 export type Sample = { readonly time: Millis; readonly lat: LatE7; readonly lon: LonE7 }
 
 declare const valid: unique symbol
+//@ type Sample[]
 export type Track = readonly [Sample, ...Sample[]] & { readonly [valid]: true }
 
 const HALF_TURN_E7 = 1_800_000_000

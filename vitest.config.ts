@@ -3,6 +3,7 @@ import { defineConfig } from 'vitest/config'
 export default defineConfig({
   test: {
     projects: [
+      { test: { name: 'proofs', include: ['tests/proofs/**/*.test.ts'], testTimeout: 300_000 } },
       { test: { name: 'samples', include: ['tests/samples/**/*.test.ts'], testTimeout: 300_000, hookTimeout: 300_000 } },
       { test: { name: 'unit', include: ['tests/{unit,guardrails}/**/*.test.ts'], testTimeout: 30_000 } },
       {

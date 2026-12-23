@@ -6,3 +6,4 @@ rides/
 *.fit
 *.FIT
 .DS_Store
+.lake/

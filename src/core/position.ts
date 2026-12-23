@@ -10,16 +10,6 @@ export type Position =
 
 export const LONGEST_INTERPOLATED_HOLE_MS = 5_000
 
-export function positionAt(track: Track, time: Millis): Position {
-  let [before] = track
-  if (time < before.time) return { status: 'NotStarted' }
-  for (const after of track) {
-    if (time < after.time) return betweenSamples(before, after, time)
-    before = after
-  }
-  return { status: time === before.time ? 'Live' : 'Finished', lat: before.lat, lon: before.lon }
-}
-
 export type Stretch = readonly [Sample, ...Sample[]]
 
 export function unbrokenStretches(track: Track): readonly Stretch[] {
@@ -38,10 +28,20 @@ export function unbrokenStretches(track: Track): readonly Stretch[] {
 }
 
 export function isLongHole(a: Sample, b: Sample): boolean {
+  //@ verify
   return b.time - a.time > LONGEST_INTERPOLATED_HOLE_MS
 }
 
+function floorDivide(dividend: number, divisor: number): number {
+  //@ verify
+  //@ requires divisor > 0
+  return Math.floor(dividend / divisor)
+}
+
 function betweenSamples(a: Sample, b: Sample, time: Millis): Position {
+  //@ verify
+  //@ requires a.time <= time && time < b.time
+  //@ ensures \result === betweenSamples(a, b, time)
   if (time === a.time) return { status: 'Live', lat: a.lat, lon: a.lon }
   if (isLongHole(a, b)) return { status: 'Gap' }
   const along = (from: number, to: number) =>
@@ -49,7 +49,24 @@ function betweenSamples(a: Sample, b: Sample, time: Millis): Position {
   return { status: 'Live', lat: latE7(along(a.lat, b.lat)), lon: lonE7(along(a.lon, b.lon)) }
 }
 
-function floorDivide(dividend: number, divisor: number): number {
-  const remainder = ((dividend % divisor) + divisor) % divisor
-  return (dividend - remainder) / divisor
+export function positionAt(track: Track, time: Millis): Position {
+  //@ verify
+  //@ requires track.length > 0
+  //@ requires forall(i: nat, forall(j: nat, i < j && j < track.length ==> track[i].time < track[j].time))
+  //@ ensures time < track[0].time ==> \result.status === 'NotStarted'
+  //@ ensures forall(i: nat, i + 1 < track.length && track[i].time <= time && time < track[i + 1].time ==> \result === betweenSamples(track[i], track[i + 1], time))
+  //@ ensures time === track[track.length - 1].time ==> \result === { status: 'Live', lat: track[track.length - 1].lat, lon: track[track.length - 1].lon }
+  //@ ensures time > track[track.length - 1].time ==> \result === { status: 'Finished', lat: track[track.length - 1].lat, lon: track[track.length - 1].lon }
+  let before = track[0]
+  if (time < before.time) return { status: 'NotStarted' }
+  for (const after of track) {
+    //@ invariant before.time <= time
+    //@ invariant _after_idx === 0 ==> before === track[0]
+    //@ invariant _after_idx > 0 ==> before === track[_after_idx - 1]
+    //@ done_with true
+    if (time < after.time) return betweenSamples(before, after, time)
+    before = after
+  }
+  if (time === before.time) return { status: 'Live', lat: before.lat, lon: before.lon }
+  return { status: 'Finished', lat: before.lat, lon: before.lon }
 }

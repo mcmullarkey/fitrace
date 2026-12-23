@@ -13,6 +13,7 @@
     "test": "vitest run --project unit",
     "verify": "vitest run --project browser",
     "verify:samples": "vitest run --project samples",
+    "prove": "bash scripts/prove.sh && vitest run --project proofs",
     "check": "npm run typecheck && npm run lint && npm run boundaries && npm test && npm run verify"
   },
   "devDependencies": {
