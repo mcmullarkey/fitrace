@@ -89,6 +89,25 @@ kbd {
   color: #9b1c1c;
 }
 
+.legend {
+  display: grid;
+  gap: 1rem;
+}
+
+[type='number'] {
+  width: 6.5rem;
+  padding: 0.125rem 0.375rem;
+  border: 1px solid #8a949e;
+  border-radius: 4px;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+}
+
+.legend label {
+  display: block;
+  font-size: 0.875rem;
+}
+
 .swatch {
   display: inline-block;
   width: 0.75rem;

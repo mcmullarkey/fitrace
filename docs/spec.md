@@ -16,7 +16,7 @@ Related: [rider status diagram](state-diagram.md),
 1. Load one or more CSV files from their computer.
 2. See each ride's path on a map, with one colored dot per rider.
 3. Drag a slider to choose the time. Every dot shows that same time.
-4. Give a rider an offset in whole seconds. The default is 0.
+4. Set each rider's offset in whole seconds, starting from a suggested value.
 5. Turn off street map tiles.
 
 Not in v1: play button, statistics, accounts, a server, saved sessions, or FIT
@@ -61,6 +61,20 @@ a + floor((b - a) * (u - time_a) / (time_b - time_a))
 JavaScript represents it exactly. That relies on the 5,000 ms limit and on the
 180° rule in P1.
 
+## Suggested offset
+
+The first ride loaded starts at 0. Each later ride is compared with that first
+ride, using only the recorded times:
+
+| Recordings | Suggested offset | Why |
+|---|---|---|
+| overlap, even at one instant | 0 | the timestamps already hold the real gap |
+| do not overlap | the whole seconds that line up the first samples | nothing else to go on |
+
+The suggestion is applied when the ride loads and stays visible with its reason.
+The user can type any other whole number, or return to the suggestion with one
+click. The files cannot show whether a device's clock was wrong.
+
 ## Properties
 
 | | Property | Checked by |
@@ -101,6 +115,8 @@ valid samples remain, or neighboring longitudes differ by more than 180°.
 - Changing a rider or offset recalculates the range. The selected time stays put
   unless it falls outside the new range; then it moves to the nearest end.
 - The selected time is shown in UTC and labeled as such.
+- An offset takes effect as it is typed. An unfinished entry such as `-` changes
+  nothing, and leaving the box restores the offset in use.
 - Each rider's legend entry shows the file name, color and status. Color is never
   the only way to identify a status.
 - A solid dot is drawn only when the rider is `Live`. A `Finished` rider keeps a
@@ -123,7 +139,7 @@ valid samples remain, or neighboring longitudes differ by more than 180°.
 
 | Module | Responsibility | May import |
 |---|---|---|
-| `core` | tracks, `positionAt`, offsets, slider range | nothing |
+| `core` | tracks, `positionAt`, offsets and suggestions, slider range | nothing |
 | `readers/csv` | text to a track plus errors | `core` |
 | `view` | map, dots, slider, legend | `core` |
 | `app` | load files, hold state, connect the rest | all |
@@ -169,7 +185,7 @@ examples; only then write prose.
 | 1 | load two CSVs | two paths, and two dots at the time the last rider starts; tiles can be turned off |
 | 2 | drag the slider | both dots move to the same selected time |
 | 3 | drag into a hole or past a finish | no dot in the hole, a faded dot after the finish, and paths that break at holes |
-| 4 | set an offset of +5 s | that rider reaches every point 5 s later |
+| 4 | add a second ride, then type an offset of 5 | a suggested offset with its reason, then that rider reaching every point 5 s later |
 | 5 | run the checks | P2–P5 proven, and Lean and TypeScript agree |
 
 Slice 1's fixed starting time is replaced by the slider in slice 2.
@@ -179,7 +195,10 @@ Slice 1's fixed starting time is replaced by the slider in slice 2.
 - Map drawing. The map library is trusted to put a coordinate in the right place.
 - Device accuracy: GPS error, and whether each device's clock was right.
 - Rides that cross 180° longitude, which are refused.
-- Rides from different days, which need a large manual offset to overlap.
+- Standing still before the start. For rides from different times, the suggestion
+  lines up first samples, not first movement.
+- Groups from different days. Every ride is lined up with the first one, so two
+  rides recorded together on another day lose the gap between their starts.
 - A bad row with a time far in the future. The rows after it are reported as out
   of order until the times catch up.
 - Any proof about the TypeScript itself. See ADR-0001.

@@ -1,13 +1,14 @@
 /** Holds the loaded rides and settings, and redraws the view when they change. */
-import { positionAt } from '../core/position.ts'
+import { ridePositionAt, suggestOffset, type Ride } from '../core/ride.ts'
 import { nearestIn, timelineOf, type Timeline } from '../core/timeline.ts'
 import type { Track } from '../core/track.ts'
-import type { Millis } from '../core/units.ts'
+import { seconds, type Millis } from '../core/units.ts'
 import { readCsv, type ReadResult } from '../readers/csv.ts'
 import { createView } from '../view/index.ts'
-import type { FileProblem, Scene } from '../view/scene.ts'
+import type { FileProblem, NamedSuggestion, Scene } from '../view/scene.ts'
 
-type Rider = { readonly name: string; readonly track: Track }
+type LoadedFile = { readonly name: string; readonly track: Track }
+type Rider = Ride & { readonly name: string; readonly suggestion: NamedSuggestion | undefined }
 type State = {
   readonly riders: readonly Rider[]
   readonly time: Millis | undefined
@@ -21,6 +22,10 @@ const render = createView({
   onFiles: (files) => void addFiles(files),
   onTime: (time) => {
     update({ ...state, time })
+  },
+  onOffset: (riderIndex, offset) => {
+    const riders = state.riders.map((r, index) => (index === riderIndex ? { ...r, offset } : r))
+    update({ ...state, riders })
   },
   onShowTiles: (showTiles) => {
     update({ ...state, showTiles })
@@ -36,20 +41,26 @@ async function addFiles(files: readonly File[]): Promise<void> {
   const loaded = await Promise.all(files.map(readFile))
   update({
     ...state,
-    riders: [...state.riders, ...loaded.flatMap(({ riders }) => riders)],
+    riders: loaded.flatMap(({ rides }) => rides).reduce(withRider, state.riders),
     problems: [...state.problems, ...loaded.flatMap(({ problems }) => problems)],
   })
 }
 
-async function readFile(file: File): Promise<Pick<State, 'riders' | 'problems'>> {
+function withRider(riders: readonly Rider[], { name, track }: LoadedFile): readonly Rider[] {
+  const [first] = riders
+  const suggestion = first && { ...suggestOffset(track, first.track), reference: first.name }
+  return [...riders, { name, track, suggestion, offset: suggestion?.offset ?? seconds(0) }]
+}
+
+async function readFile(file: File): Promise<{ rides: LoadedFile[]; problems: FileProblem[] }> {
   const text = await file.text().catch(() => undefined)
   if (text === undefined) {
-    return { riders: [], problems: [{ file: file.name, message: 'could not be read' }] }
+    return { rides: [], problems: [{ file: file.name, message: 'could not be read' }] }
   }
   const result = readCsv(text)
   const name = file.name.replace(/\.csv$/i, '')
   return {
-    riders: result.kind === 'loaded' ? [{ name, track: result.track }] : [],
+    rides: result.kind === 'loaded' ? [{ name, track: result.track }] : [],
     problems: messagesOf(result).map((message) => ({ file: file.name, message })),
   }
 }
@@ -70,7 +81,7 @@ function withTimeInRange(next: State): State {
 
 function timelineFor(riders: readonly Rider[]): Timeline | undefined {
   const [first, ...rest] = riders
-  return first && timelineOf([first.track, ...rest.map(({ track }) => track)])
+  return first && timelineOf([first, ...rest])
 }
 
 function sceneOf({ riders, time, problems, showTiles }: State): Scene {
@@ -79,7 +90,7 @@ function sceneOf({ riders, time, problems, showTiles }: State): Scene {
     return { riders: [], playhead: undefined, problems, showTiles }
   }
   return {
-    riders: riders.map((rider) => ({ ...rider, position: positionAt(rider.track, time) })),
+    riders: riders.map((rider) => ({ ...rider, position: ridePositionAt(rider, time) })),
     playhead: { timeline, time },
     problems,
     showTiles,

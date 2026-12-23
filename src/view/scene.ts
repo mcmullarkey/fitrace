@@ -1,13 +1,18 @@
 /** Everything the screen shows, as plain data. The view keeps no other state. */
 import type { Position } from '../core/position.ts'
+import type { Suggestion } from '../core/ride.ts'
 import type { Timeline } from '../core/timeline.ts'
 import type { Track } from '../core/track.ts'
-import type { Millis } from '../core/units.ts'
+import type { Millis, Seconds } from '../core/units.ts'
+
+export type NamedSuggestion = Suggestion & { readonly reference: string }
 
 export type SceneRider = {
   readonly name: string
   readonly track: Track
   readonly position: Position
+  readonly offset: Seconds
+  readonly suggestion: NamedSuggestion | undefined
 }
 
 export type FileProblem = { readonly file: string; readonly message: string }

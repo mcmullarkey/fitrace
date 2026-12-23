@@ -12,5 +12,5 @@ export function parseUtc(text: string): Millis | undefined {
 }
 
 export function formatUtc(time: Millis): string {
-  return `${new Date(time).toISOString().slice(0, 19).replace('T', ' ')} UTC`
+  return new Date(time).toISOString().replace('T', ' ').replace(/\.\d{3}Z$/, ' UTC')
 }

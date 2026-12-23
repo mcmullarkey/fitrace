@@ -2,18 +2,28 @@
 declare const unit: unique symbol
 
 export type Millis = number & { readonly [unit]: 'Millis' }
+export type Seconds = number & { readonly [unit]: 'Seconds' }
 export type LatE7 = number & { readonly [unit]: 'LatE7' }
 export type LonE7 = number & { readonly [unit]: 'LonE7' }
 
 const E7 = 10_000_000
+const TEN_THOUSAND_YEARS_IN_SECONDS = 315_576_000_000
 
 const isMillis = (n: number): n is Millis => Number.isSafeInteger(n)
+const isSeconds = (n: number): n is Seconds =>
+  Number.isSafeInteger(n) && Math.abs(n) <= TEN_THOUSAND_YEARS_IN_SECONDS
 const isLatE7 = (n: number): n is LatE7 => Number.isSafeInteger(n) && Math.abs(n) <= 90 * E7
 const isLonE7 = (n: number): n is LonE7 => Number.isSafeInteger(n) && Math.abs(n) <= 180 * E7
 
 export function millis(n: number): Millis {
   const whole = withoutNegativeZero(n)
   if (!isMillis(whole)) throw new RangeError(`${String(n)} is not a whole number of milliseconds`)
+  return whole
+}
+
+export function seconds(n: number): Seconds {
+  const whole = withoutNegativeZero(n)
+  if (!isSeconds(whole)) throw new RangeError(`${String(n)} is not a usable number of seconds`)
   return whole
 }
 
@@ -27,6 +37,11 @@ export function lonE7(n: number): LonE7 {
   const whole = withoutNegativeZero(n)
   if (!isLonE7(whole)) throw new RangeError(`${String(n)} is not a longitude in 1e-7 degrees`)
   return whole
+}
+
+export function parseSeconds(text: string): Seconds | undefined {
+  const n = /^[+-]?\d+$/.test(text) ? withoutNegativeZero(Number(text)) : undefined
+  return n !== undefined && isSeconds(n) ? n : undefined
 }
 
 export function parseLat(text: string): LatE7 | undefined {

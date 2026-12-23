@@ -1,21 +1,15 @@
 /** The side panel: file picker, selected time, legend, problems and tile switch. */
-import type { Position } from '../core/position.ts'
 import { formatUtc } from '../core/time.ts'
 import { SLIDER_STEP_MS } from '../core/timeline.ts'
 import { millis, type Millis } from '../core/units.ts'
-import { colorOf, type Playhead, type Scene } from './scene.ts'
+import { createLegend, type OnOffset } from './legend.ts'
+import type { Playhead, Scene } from './scene.ts'
 
 export type PanelEvents = {
   readonly onFiles: (files: readonly File[]) => void
   readonly onTime: (time: Millis) => void
+  readonly onOffset: OnOffset
   readonly onShowTiles: (show: boolean) => void
-}
-
-const STATUS_WORDS: Record<Position['status'], string> = {
-  NotStarted: 'Not started',
-  Live: 'Live',
-  Gap: 'No data',
-  Finished: 'Finished',
 }
 
 export function createPanel(container: HTMLElement, events: PanelEvents): (scene: Scene) => void {
@@ -51,6 +45,9 @@ export function createPanel(container: HTMLElement, events: PanelEvents): (scene
   timeControl.append(labeled('Time', time, slider), hint)
   const legend = document.createElement('ul')
   legend.className = 'legend'
+  const showLegend = createLegend(legend, events.onOffset)
+  const offsetHint = document.createElement('p')
+  offsetHint.textContent = 'An offset of 5 shows that rider 5 seconds later; -5, earlier.'
   const problems = document.createElement('ul')
   problems.dataset['problems'] = ''
   problems.role = 'status'
@@ -66,6 +63,7 @@ export function createPanel(container: HTMLElement, events: PanelEvents): (scene
     labeled('Add rides (CSV)', picker),
     timeControl,
     legend,
+    offsetHint,
     problems,
     labeled('Street tiles', tiles),
     privacy,
@@ -75,14 +73,8 @@ export function createPanel(container: HTMLElement, events: PanelEvents): (scene
     tiles.checked = scene.showTiles
     timeControl.hidden = scene.playhead === undefined
     if (scene.playhead) showPlayhead(scene.playhead, slider, time)
-    legend.replaceChildren(
-      ...scene.riders.map(({ name, position }, index) => {
-        const swatch = document.createElement('span')
-        swatch.className = 'swatch'
-        swatch.style.backgroundColor = colorOf(index)
-        return listItem(swatch, `${name} · ${STATUS_WORDS[position.status]}`)
-      }),
-    )
+    offsetHint.hidden = scene.riders.length === 0
+    showLegend(scene.riders)
     problems.replaceChildren(
       ...scene.problems.map(({ file, message }) => listItem(`${file}: ${message}`)),
     )
