@@ -27,7 +27,7 @@ function riderCAfter(seconds: number): Promise<string> {
       slider.dispatchEvent(new Event('input', { bubbles: true }))
       const dot = [...document.querySelectorAll('[data-dot]')].find((dot) => dot.ariaLabel.startsWith('rider-c'))
       const look = !dot ? 'no dot' : Number(getComputedStyle(dot).opacity) < 1 ? 'faded dot' : 'solid dot'
-      return document.querySelector('.legend li').textContent + ', ' + look
+      return document.querySelector('[data-rider]').textContent + ', ' + look
     })()`,
   )
 }
