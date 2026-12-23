@@ -1,0 +1,44 @@
+name: Prove
+
+on:
+  push:
+    branches: [main]
+    paths: &proven
+      - src/core/position.*
+      - src/core/track.ts
+      - src/core/units.ts
+      - tests/proofs/**
+      - tests/unit/tracks.ts
+      - scripts/**
+      - lakefile.lean
+      - lake-manifest.json
+      - lean-toolchain
+      - package-lock.json
+      - .github/workflows/prove.yml
+  pull_request:
+    paths: *proven
+
+permissions:
+  contents: read
+
+jobs:
+  prove:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - uses: leanprover/lean-action@841eaf6e2f0625d0822542fb7d8c2ebde453927c # v1.8.0
+        with:
+          auto-config: false
+          build: false
+          use-mathlib-cache: false
+          use-github-cache: false
+      - run: npm ci
+      - run: scripts/setup-lean.sh
+      - run: npm run prove
