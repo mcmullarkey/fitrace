@@ -46,6 +46,11 @@ test('the slider spans the earliest start to the latest finish in 1 s steps', as
   expect(await rodney('js', range)).toBe([FIRST, LAST, 1000, FIRST].join(' '))
 })
 
+test('the slider explains how to move one second at a time', async () => {
+  const hint = `document.getElementById(document.querySelector('[type=range]').getAttribute('aria-describedby') ?? '')?.innerText ?? ''`
+  expect(await rodney('js', hint)).toBe('Click the slider dot, then press ← or → to move 1 second.')
+})
+
 test('at every slider position, visited out of order, the screen matches positionAt', async () => {
   const tracks = await Promise.all(RIDERS.map(readFixture))
   const count = (LAST - FIRST) / 1000 + 1
