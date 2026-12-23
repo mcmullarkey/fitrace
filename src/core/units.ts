@@ -12,18 +12,21 @@ const isLatE7 = (n: number): n is LatE7 => Number.isSafeInteger(n) && Math.abs(n
 const isLonE7 = (n: number): n is LonE7 => Number.isSafeInteger(n) && Math.abs(n) <= 180 * E7
 
 export function millis(n: number): Millis {
-  if (!isMillis(n)) throw new RangeError(`${String(n)} is not a whole number of milliseconds`)
-  return n
+  const whole = withoutNegativeZero(n)
+  if (!isMillis(whole)) throw new RangeError(`${String(n)} is not a whole number of milliseconds`)
+  return whole
 }
 
 export function latE7(n: number): LatE7 {
-  if (!isLatE7(n)) throw new RangeError(`${String(n)} is not a latitude in 1e-7 degrees`)
-  return n
+  const whole = withoutNegativeZero(n)
+  if (!isLatE7(whole)) throw new RangeError(`${String(n)} is not a latitude in 1e-7 degrees`)
+  return whole
 }
 
 export function lonE7(n: number): LonE7 {
-  if (!isLonE7(n)) throw new RangeError(`${String(n)} is not a longitude in 1e-7 degrees`)
-  return n
+  const whole = withoutNegativeZero(n)
+  if (!isLonE7(whole)) throw new RangeError(`${String(n)} is not a longitude in 1e-7 degrees`)
+  return whole
 }
 
 export function parseLat(text: string): LatE7 | undefined {
@@ -51,5 +54,9 @@ function parseE7(text: string): number | undefined {
   const digits = fraction.padEnd(8, '0')
   const roundUp = Number(digits.charAt(7)) >= 5 ? 1 : 0
   const magnitude = Number(whole) * E7 + Number(digits.slice(0, 7)) + roundUp
-  return sign === '-' && magnitude !== 0 ? -magnitude : magnitude
+  return withoutNegativeZero(sign === '-' ? -magnitude : magnitude)
+}
+
+function withoutNegativeZero(n: number): number {
+  return n === 0 ? 0 : n
 }
