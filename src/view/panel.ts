@@ -3,9 +3,10 @@ import { formatUtc } from '../core/time.ts'
 import { SLIDER_STEP_MS } from '../core/timeline.ts'
 import { millis, type Millis } from '../core/units.ts'
 import { createLegend, type OnOffset } from './legend.ts'
+import { createLosses, type LossEvents } from './losses.ts'
 import type { Playhead, Scene } from './scene.ts'
 
-export type PanelEvents = {
+export type PanelEvents = LossEvents & {
   readonly onFiles: (files: readonly File[]) => void
   readonly onTime: (time: Millis) => void
   readonly onOffset: OnOffset
@@ -48,6 +49,9 @@ export function createPanel(container: HTMLElement, events: PanelEvents): (scene
   const showLegend = createLegend(legend, events.onOffset)
   const offsetHint = document.createElement('p')
   offsetHint.textContent = 'An offset of 5 shows that rider 5 seconds later; -5, earlier.'
+  const losses = document.createElement('section')
+  losses.dataset['losses'] = ''
+  const showLosses = createLosses(losses, events)
   const problems = document.createElement('ul')
   problems.dataset['problems'] = ''
   problems.role = 'status'
@@ -61,6 +65,7 @@ export function createPanel(container: HTMLElement, events: PanelEvents): (scene
   container.append(
     title,
     labeled('Add rides (CSV)', picker),
+    losses,
     timeControl,
     legend,
     offsetHint,
@@ -75,6 +80,7 @@ export function createPanel(container: HTMLElement, events: PanelEvents): (scene
     if (scene.playhead) showPlayhead(scene.playhead, slider, time)
     offsetHint.hidden = scene.riders.length === 0
     showLegend(scene.riders)
+    showLosses(scene.comparison)
     problems.replaceChildren(
       ...scene.problems.map(({ file, message }) => listItem(`${file}: ${message}`)),
     )

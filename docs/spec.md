@@ -17,7 +17,8 @@ Related: [rider status diagram](state-diagram.md),
 2. See each ride's path on a map, with one colored dot per rider.
 3. Drag a slider to choose the time. Every dot shows that same time.
 4. Set each rider's offset in whole seconds, starting from a suggested value.
-5. Turn off street map tiles.
+5. See where on the course one ride or lap lost time to another.
+6. Turn off street map tiles.
 
 Not in v1: play button, statistics, accounts, a server, saved sessions, or FIT
 files. FIT support comes after v1 as a second reader.
@@ -74,6 +75,37 @@ ride, using only the recorded times:
 The suggestion is applied when the ride loads and stays visible with its reason.
 The user can type any other whole number, or return to the suggestion with one
 click. The files cannot show whether a device's clock was wrong.
+
+## Where the time went
+
+Rides are compared by place, not by clock. See
+[ADR-0003](adr/0003-compare-by-place.md).
+
+- **Course:** the first ride loaded defines it. If that ride covers the same loop
+  about twice or more, the course is one lap; otherwise it is the whole ride. A
+  loop is at least 200 m long and more than 60 m across.
+- **Laps:** every ride is cut each time it crosses the start line in the course's
+  direction. A cut counts as a lap if its length is within 20% of the course's.
+- **Choices:** a rider's average lap, or any single lap.
+- **Default:** the first rider against the second, both on average. With one
+  rider, their slowest lap against their fastest.
+- **Colors:** the course is orange where time was lost, blue where it was gained
+  and grey where it was even.
+- **Costliest spots:** up to five 100 m stretches that do not overlap, each
+  costing at least 1 s, worst first. They can begin anywhere, so a slow corner is
+  never split between two blocks.
+- **Unknown:** a place is unknown if the lap was over 25 m from the course, or not
+  recorded there. Unknown stretches are dashed and never listed as a spot.
+- A rider with no full lap of the course is named as not comparable.
+- Standing within 5 m for 5 s or longer counts as one place, so GPS wander adds no
+  distance.
+
+| | Property | Checked by |
+|---|---|---|
+| L1 | Section losses add up exactly to the total time lost. | property tests; Lean planned |
+| L2 | Swapping the two sides turns every loss into an equal gain. | property tests; Lean planned |
+| L3 | Comparing a lap with itself shows no loss anywhere. | property tests; Lean planned |
+| L4 | Moving a whole ride in time changes nothing. | unit test |
 
 ## Properties
 
@@ -140,6 +172,7 @@ valid samples remain, or neighboring longitudes differ by more than 180°.
 | Module | Responsibility | May import |
 |---|---|---|
 | `core` | tracks, `positionAt`, offsets and suggestions, slider range | nothing |
+| `compare` | laps, matching by place, time lost | `core` |
 | `readers/csv` | text to a track plus errors | `core` |
 | `view` | map, dots, slider, legend | `core` |
 | `app` | load files, hold state, connect the rest | all |
@@ -186,12 +219,17 @@ examples; only then write prose.
 | 2 | drag the slider | both dots move to the same selected time |
 | 3 | drag into a hole or past a finish | no dot in the hole, a faded dot after the finish, and paths that break at holes |
 | 4 | add a second ride, then type an offset of 5 | a suggested offset with its reason, then that rider reaching every point 5 s later |
-| 5 | run the checks | P2–P5 proven, and Lean and TypeScript agree |
+| 5 | load two rides of the same loop | the time lost per lap, the course colored by it, and the costliest spots |
+| 6 | open the app | a full-screen map with sports-app cards, a race clock and a time-gap chart; dragging across the chart shows the time lost there |
+| 7 | run the checks | P2–P5 and L1–L3 proven, and Lean and TypeScript agree |
 
 Slice 1's fixed starting time is replaced by the slider in slice 2.
 
 ## Not covered
 
+- Courses that differ by less than 25 m, such as two lines through one corner.
+- Loops with nearby parallel sections running the same way within 25 m.
+- Lap 1 includes any slow start after the line, so it is not like later laps.
 - Map drawing. The map library is trusted to put a coordinate in the right place.
 - Device accuracy: GPS error, and whether each device's clock was right.
 - Rides that cross 180° longitude, which are refused.

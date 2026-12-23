@@ -14,6 +14,9 @@ screenshots to `screenshots/`.
 | Suggested offset | add rider-a, then rider-b; or rider-a, then `rider-d-next-week.csv` | rider-b is suggested 0; next week's ride is suggested -601200, which lines up the starts |
 | Use suggested | change the offset, then click "Use suggested" | the suggested offset is back |
 | Unfinished offset | type 7, then `-`, then leave the box | the offset stays 7 and the box shows 7 again |
+| Time lost to another rider | add two generated rides of one loop, where one loses 10 s per lap between 400 and 500 m | the headline says 9.5 to 10.5 s per lap, and the top spot starts within 20 m of 400 m |
+| Time lost to yourself | add two rides from different months, or one ride with several laps | the later ride against the earlier; or the slowest lap against the fastest |
+| Different courses | add rider-a, then rider-b | rider-b is named as not comparable, and no headline appears |
 | Slider hint | load a ride | text under the slider says to click its dot and press ← or → to move 1 second |
 | Skipped rows | add `rider-b.csv` | the panel names line 5 and the reason |
 | Refused file | add `no-latitude.csv` | the panel names the missing column; no dot appears |

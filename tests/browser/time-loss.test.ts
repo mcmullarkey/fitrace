@@ -46,12 +46,16 @@ async function shown(): Promise<Shown> {
   }
 }
 
+function startsNear400(spot: string | undefined): boolean {
+  return Math.abs(Number(spot?.split('–')[0]) - 400) <= 20
+}
+
 test('two riders: the total and the place where the time went are both found', async () => {
   await loadLoops('slow', '2026-06-01T10:00:03Z', { laps: 3, startMeters: -10, slow: slowSpot })
   await loadLoops('fast', '2026-06-01T10:00:00Z', { laps: 3 })
   const { headline, spots, seconds } = await shown()
   expect(headline).toMatch(/^slow lost (9\.[5-9]|10\.[0-5]) s per lap to fast$/)
-  expect(spots[0]).toBe('400–500 m')
+  expect(startsNear400(spots[0])).toBe(true)
   expect(seconds[0]).toBeGreaterThan(9)
   await rodney('waitidle')
   await rodney('screenshot', '-w', '1200', '-h', '900', 'screenshots/time-loss.png')
@@ -62,7 +66,7 @@ test('the same rider on another day compares the same way', async () => {
   await loadLoops('june', '2026-06-01T10:00:00Z', { laps: 3 })
   const { headline, spots } = await shown()
   expect(headline).toMatch(/^october lost (9\.[5-9]|10\.[0-5]) s per lap to june$/)
-  expect(spots[0]).toBe('400–500 m')
+  expect(startsNear400(spots[0])).toBe(true)
 })
 
 test('one ride alone compares its slowest lap with its fastest', async () => {

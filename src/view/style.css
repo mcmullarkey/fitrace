@@ -37,6 +37,62 @@ ul {
   overflow-wrap: anywhere;
 }
 
+[hidden] {
+  display: none !important;
+}
+
+h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+}
+
+.pickers {
+  display: grid;
+  gap: 0.25rem;
+  font-size: 0.8125rem;
+  color: #56606a;
+}
+
+select {
+  width: 100%;
+  padding: 0.25rem;
+  font: inherit;
+}
+
+[data-headline] {
+  margin: 0.75rem 0;
+  font-size: 1rem;
+  font-weight: 600;
+  color: inherit;
+}
+
+ol {
+  margin: 0 0 0.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+[data-spot] {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  padding: 0.375rem 0.5rem;
+  border: 0;
+  border-top: 1px solid #dde2e7;
+  background: none;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+[data-spot]:hover {
+  background: #fff1e8;
+}
+
+[data-spot] strong {
+  color: #b83f00;
+}
+
 label:has([type='file'], [type='range']) {
   display: grid;
   gap: 0.25rem;

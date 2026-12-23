@@ -1,11 +1,12 @@
 /** Holds the loaded rides and settings, and redraws the view when they change. */
+import { analyze, comparisonScene, type Analysis } from './comparison.ts'
 import { ridePositionAt, suggestOffset, type Ride } from '../core/ride.ts'
 import { nearestIn, timelineOf, type Timeline } from '../core/timeline.ts'
 import type { Track } from '../core/track.ts'
 import { seconds, type Millis } from '../core/units.ts'
 import { readCsv, type ReadResult } from '../readers/csv.ts'
 import { createView } from '../view/index.ts'
-import type { FileProblem, NamedSuggestion, Scene } from '../view/scene.ts'
+import type { ComparisonScene, FileProblem, NamedSuggestion, Pair, Scene } from '../view/scene.ts'
 
 type LoadedFile = { readonly name: string; readonly track: Track }
 type Rider = Ride & { readonly name: string; readonly suggestion: NamedSuggestion | undefined }
@@ -14,9 +15,18 @@ type State = {
   readonly time: Millis | undefined
   readonly problems: readonly FileProblem[]
   readonly showTiles: boolean
+  readonly analysis: Analysis | undefined
+  readonly comparison: ComparisonScene | undefined
 }
 
-let state: State = { riders: [], time: undefined, problems: [], showTiles: true }
+let state: State = {
+  riders: [],
+  time: undefined,
+  problems: [],
+  showTiles: true,
+  analysis: undefined,
+  comparison: undefined,
+}
 
 const render = createView({
   onFiles: (files) => void addFiles(files),
@@ -26,6 +36,9 @@ const render = createView({
   onOffset: (riderIndex, offset) => {
     const riders = state.riders.map((r, index) => (index === riderIndex ? { ...r, offset } : r))
     update({ ...state, riders })
+  },
+  onPair: (pair) => {
+    update(withPair(state, pair))
   },
   onShowTiles: (showTiles) => {
     update({ ...state, showTiles })
@@ -39,11 +52,14 @@ function update(next: State): void {
 
 async function addFiles(files: readonly File[]): Promise<void> {
   const loaded = await Promise.all(files.map(readFile))
-  update({
-    ...state,
-    riders: loaded.flatMap(({ rides }) => rides).reduce(withRider, state.riders),
-    problems: [...state.problems, ...loaded.flatMap(({ problems }) => problems)],
-  })
+  const riders = loaded.flatMap(({ rides }) => rides).reduce(withRider, state.riders)
+  const problems = [...state.problems, ...loaded.flatMap((file) => file.problems)]
+  const analysis = analyze(riders)
+  update(withPair({ ...state, riders, problems, analysis }, analysis?.suggestedPair))
+}
+
+function withPair(next: State, pair: Pair | undefined): State {
+  return { ...next, comparison: next.analysis && comparisonScene(next.analysis, pair) }
 }
 
 function withRider(riders: readonly Rider[], { name, track }: LoadedFile): readonly Rider[] {
@@ -84,14 +100,15 @@ function timelineFor(riders: readonly Rider[]): Timeline | undefined {
   return first && timelineOf([first, ...rest])
 }
 
-function sceneOf({ riders, time, problems, showTiles }: State): Scene {
+function sceneOf({ riders, time, problems, showTiles, comparison }: State): Scene {
   const timeline = timelineFor(riders)
   if (!timeline || time === undefined) {
-    return { riders: [], playhead: undefined, problems, showTiles }
+    return { riders: [], playhead: undefined, comparison: undefined, problems, showTiles }
   }
   return {
     riders: riders.map((rider) => ({ ...rider, position: ridePositionAt(rider, time) })),
     playhead: { timeline, time },
+    comparison,
     problems,
     showTiles,
   }
