@@ -1,5 +1,5 @@
 {
   "extends": "./tsconfig.json",
   "compilerOptions": { "lib": ["ES2023"], "types": [] },
-  "include": ["src/core", "src/readers"]
+  "include": ["src/core", "src/readers", "src/compare"]
 }

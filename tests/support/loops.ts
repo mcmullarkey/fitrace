@@ -13,6 +13,7 @@ export type LoopRide = {
   readonly startMs?: number
   readonly startMeters?: number
   readonly metersPastFinish?: number
+  readonly backwardsMeters?: number
   readonly standingSeconds?: number
   readonly noiseMeters?: number
   readonly slow?: { readonly from: number; readonly to: number; readonly extraSeconds: number }
@@ -23,15 +24,18 @@ const outline = traceOutline()
 
 export function loopRide(options: LoopRide): Track {
   const { laps, startMs = 0, startMeters = 0, metersPastFinish = 60 } = options
-  const { standingSeconds = 0, noiseMeters = 0, slow } = options
+  const { backwardsMeters = 0, standingSeconds = 0, noiseMeters = 0, slow } = options
   const noise = seededNoise(noiseMeters)
   const finish = laps * LOOP_METERS + metersPastFinish
   const samples = []
   let time = startMs
-  for (let i = 0; i < standingSeconds; i += 1, time += 1_000) samples.push(sampleAt(startMeters, time))
+  for (let i = 0; i < standingSeconds; i += 1, time += 1_000) samples.push(sampleAt(startMeters, time, noise(), noise()))
   for (let along = startMeters; along <= finish; time += 1_000) {
     samples.push(sampleAt(along, time, noise(), noise()))
     along = ride(along, 1, slow)
+  }
+  for (let back = 0; back <= backwardsMeters; back += SPEED, time += 1_000) {
+    samples.push(sampleAt(finish - back, time, noise(), noise()))
   }
   if (!isTrack(samples)) throw new Error('generated ride is not a valid track')
   return samples

@@ -37,7 +37,7 @@ export function unbrokenStretches(track: Track): readonly Stretch[] {
   return stretches
 }
 
-function isLongHole(a: Sample, b: Sample): boolean {
+export function isLongHole(a: Sample, b: Sample): boolean {
   return b.time - a.time > LONGEST_INTERPOLATED_HOLE_MS
 }
 
