@@ -52,11 +52,13 @@ test('the slider explains how to move one second at a time', async () => {
 })
 
 test('at every slider position, visited out of order, the screen matches positionAt', async () => {
-  const tracks = await Promise.all(RIDERS.map(readFixture))
+  await load('rider-c')
+  const riders = [...RIDERS, 'rider-c']
+  const tracks = await Promise.all(riders.map(readFixture))
   const count = (LAST - FIRST) / 1000 + 1
   const times = Array.from({ length: count }, (_, i) => millis(FIRST + ((i * 29) % count) * 1000))
   expect(new Set(times).size).toBe(66)
-  expect(await screensAt(times)).toEqual(times.map((time) => expectedScreen(tracks, time)))
+  expect(await screensAt(times)).toEqual(times.map((time) => expectedScreen(riders, tracks, time)))
 })
 
 async function screensAt(times: readonly Millis[]): Promise<string[]> {
@@ -71,12 +73,12 @@ async function screensAt(times: readonly Millis[]): Promise<string[]> {
   return (await rodney('js', visit)).split('\n')
 }
 
-function expectedScreen(tracks: readonly Track[], time: Millis): string {
+function expectedScreen(riders: string[], tracks: readonly Track[], time: Millis): string {
   const dots = tracks.flatMap((track, index) => {
     const position = positionAt(track, time)
     if (position.status === 'NotStarted' || position.status === 'Gap') return []
     const place = `${formatDegrees(position.lat)}, ${formatDegrees(position.lon)}`
-    return [`${RIDERS[index] ?? ''}: ${position.status} at ${place}`]
+    return [`${riders[index] ?? ''}: ${position.status} at ${place}`]
   })
   return [formatUtc(time), ...dots].join(' | ')
 }
