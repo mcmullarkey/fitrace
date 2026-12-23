@@ -33,3 +33,10 @@ export async function startApp(): Promise<{ url: string; stop: () => Promise<voi
     },
   }
 }
+
+export async function load(fixture: string): Promise<void> {
+  await rodney('file', 'input[type=file]', `tests/fixtures/${fixture}.csv`)
+  await rodney('waitstable')
+}
+
+export const DOT_LABELS = `[...document.querySelectorAll('[data-dot]')].map((dot) => dot.ariaLabel).join(' | ')`
