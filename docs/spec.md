@@ -152,12 +152,12 @@ Each view answers one question and shows nothing else.
 
 | View | Question | Panel | Map |
 |---|---|---|---|
-| Where I lost time | where did the time go? | the total, and the 3 costliest spots, or up to 5 on request | grey course, with only the listed spots colored and numbered |
 | Replay | how did the race unfold? | clock and live gaps, with the slider below | each ride's path and dot |
+| Where I lost time | where did the time go? | the total, and the 3 costliest spots, or up to 5 on request | grey course, with only the listed spots colored and numbered |
 | Compare laps | how do any two laps differ? | lap pickers and measuring boxes, with the time-gap chart below | the course colored by time lost or gained |
 
-- The first view opens when rides can be compared. Otherwise only Replay is
-  offered, with the reason. For a one-way course, "Compare laps" reads "Compare
+- Replay opens first, and adding a ride keeps the current view. If rides cannot be
+  compared, only Replay is offered, with the reason. For a one-way course, "Compare laps" reads "Compare
   rides".
 - Settings holds the street map switch, rider timing and removing all rides.
 - Clicking a spot zooms in and outlines it. "Show whole course" returns.

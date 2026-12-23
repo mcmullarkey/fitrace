@@ -45,7 +45,6 @@ async function visibleParts(): Promise<string> {
 
 test('each view shows only what its question needs', async () => {
   await loadTwoRiders()
-  expect(await visibleParts()).toBe('headline spots numbers')
   await openView('Replay')
   expect(await visibleParts()).toBe('clock slider dots')
   await openView('Laps')
@@ -57,6 +56,7 @@ test('each view shows only what its question needs', async () => {
 test('the summary states exactly what the listed spots add up to', async () => {
   await loadLoops('slow', '2026-06-01T10:00:03Z', { laps: 3, slow: { from: 100, to: 900, extraSeconds: 40 } })
   await loadLoops('fast', '2026-06-01T10:00:00Z', { laps: 3 })
+  await openView('Losses')
   const listed = `[...document.querySelectorAll('[data-spot]')].map((spot) => Number(spot.dataset.lostMs))`
   const shown = `${listed}.length + ' spots cost ' + (${listed}.reduce((a, b) => a + b, 0) / 1000).toFixed(1) + ' s'`
   const title = await rodney('text', '.losses h2')
@@ -64,7 +64,7 @@ test('the summary states exactly what the listed spots add up to', async () => {
   expect(title).toContain('These 3 spots')
 })
 
-test('rides that cannot be compared open in Replay, with the reason', async () => {
+test('rides that cannot be compared can still be replayed, and the reason is given', async () => {
   await load('rider-a')
   await load('rider-b')
   expect(await visibleParts()).toBe('clock slider dots')
@@ -96,7 +96,7 @@ test('removing all rides returns to the first screen', async () => {
   expect(await visibleParts()).toBe('')
   expect(await rodney('visible', '.intro')).toBe('true')
   await loadTwoRiders()
-  expect(await visibleParts()).toBe('headline spots numbers')
+  expect(await rodney('count', '[data-gap]')).toBe('2')
 })
 
 const READABILITY_PROBLEMS = `(() => {

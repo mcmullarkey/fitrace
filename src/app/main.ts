@@ -83,7 +83,7 @@ async function addFiles(files: readonly File[]): Promise<void> {
   const problems = [...state.problems, ...loaded.flatMap((file) => file.problems)]
   const analysis = analyze(riders)
   const next = withPair({ ...state, riders, problems, analysis }, analysis?.suggestedPair)
-  update({ ...next, view: next.comparison?.result ? 'Losses' : 'Replay' })
+  update({ ...next, view: next.comparison?.result ? state.view : 'Replay' })
 }
 
 function withPair(next: State, pair: Pair | undefined): State {

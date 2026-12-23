@@ -59,6 +59,7 @@ test('dragging across the chart measures that stretch', async () => {
 test('a spot zooms the map, and one button returns to the whole course', async () => {
   await loadLoops('slow', '2026-06-01T10:00:03Z', { laps: 3, slow: SLOW_SPOT })
   await loadLoops('fast', '2026-06-01T10:00:00Z', { laps: 3 })
+  await openView('Losses')
   expect(await rodney('js', courseIsInView)).toBe('true')
   await rodney('click', '[data-spot]')
   expect(await rodney('js', courseIsInView)).toBe('false')

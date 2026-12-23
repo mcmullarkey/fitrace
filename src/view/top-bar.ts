@@ -19,7 +19,7 @@ export function createTopBar(container: HTMLElement, { onView, onAddRides, onSet
   const laps = tab('Laps', 'Compare laps')
   const settings = button('secondary', onSettings, 'Settings')
   settings.dataset['settings'] = ''
-  const views = element('nav', 'views', losses, replay, laps)
+  const views = element('nav', 'views', replay, losses, laps)
   views.ariaLabel = 'Views'
   container.append(
     element('span', 'brand', 'fitrace'),
