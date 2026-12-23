@@ -1,10 +1,13 @@
 /** The side panel: file picker, selected time, legend, problems and tile switch. */
 import type { Position } from '../core/position.ts'
 import { formatUtc } from '../core/time.ts'
-import { colorOf, type Scene } from './scene.ts'
+import { SLIDER_STEP_MS } from '../core/timeline.ts'
+import { millis, type Millis } from '../core/units.ts'
+import { colorOf, type Playhead, type Scene } from './scene.ts'
 
 export type PanelEvents = {
   readonly onFiles: (files: readonly File[]) => void
+  readonly onTime: (time: Millis) => void
   readonly onShowTiles: (show: boolean) => void
 }
 
@@ -34,6 +37,13 @@ export function createPanel(container: HTMLElement, events: PanelEvents): (scene
 
   const time = document.createElement('output')
   time.dataset['time'] = ''
+  const slider = document.createElement('input')
+  slider.type = 'range'
+  slider.step = String(SLIDER_STEP_MS)
+  slider.addEventListener('input', () => {
+    events.onTime(millis(slider.valueAsNumber))
+  })
+  const timeControl = labeled('Time', time, slider)
   const legend = document.createElement('ul')
   legend.className = 'legend'
   const problems = document.createElement('ul')
@@ -49,7 +59,7 @@ export function createPanel(container: HTMLElement, events: PanelEvents): (scene
   container.append(
     title,
     labeled('Add rides (CSV)', picker),
-    time,
+    timeControl,
     legend,
     problems,
     labeled('Street tiles', tiles),
@@ -58,7 +68,8 @@ export function createPanel(container: HTMLElement, events: PanelEvents): (scene
 
   return (scene) => {
     tiles.checked = scene.showTiles
-    time.textContent = scene.time === undefined ? '' : formatUtc(scene.time)
+    timeControl.hidden = scene.playhead === undefined
+    if (scene.playhead) showPlayhead(scene.playhead, slider, time)
     legend.replaceChildren(
       ...scene.riders.map(({ name, position }, index) => {
         const swatch = document.createElement('span')
@@ -73,9 +84,21 @@ export function createPanel(container: HTMLElement, events: PanelEvents): (scene
   }
 }
 
-function labeled(text: string, control: HTMLElement): HTMLLabelElement {
+function showPlayhead(
+  { timeline, time }: Playhead,
+  slider: HTMLInputElement,
+  output: HTMLOutputElement,
+): void {
+  slider.min = String(timeline.start)
+  slider.max = String(timeline.end)
+  slider.value = String(time)
+  slider.ariaValueText = formatUtc(time)
+  output.textContent = formatUtc(time)
+}
+
+function labeled(text: string, ...controls: HTMLElement[]): HTMLLabelElement {
   const label = document.createElement('label')
-  label.append(text, control)
+  label.append(text, ...controls)
   return label
 }
 

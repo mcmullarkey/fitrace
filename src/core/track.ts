@@ -20,10 +20,6 @@ export function crosses180(samples: readonly Sample[]): boolean {
   return !everyNeighbor(samples, (a, b) => Math.abs(b.lon - a.lon) <= HALF_TURN_E7)
 }
 
-export function latestStart(tracks: readonly [Track, ...Track[]]): Millis {
-  return tracks.map(([first]) => first.time).reduce((a, b) => (a > b ? a : b))
-}
-
 function everyNeighbor(
   samples: readonly Sample[],
   holds: (a: Sample, b: Sample) => boolean,

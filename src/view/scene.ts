@@ -1,5 +1,6 @@
 /** Everything the screen shows, as plain data. The view keeps no other state. */
 import type { Position } from '../core/position.ts'
+import type { Timeline } from '../core/timeline.ts'
 import type { Track } from '../core/track.ts'
 import type { Millis } from '../core/units.ts'
 
@@ -11,9 +12,11 @@ export type SceneRider = {
 
 export type FileProblem = { readonly file: string; readonly message: string }
 
+export type Playhead = { readonly timeline: Timeline; readonly time: Millis }
+
 export type Scene = {
   readonly riders: readonly SceneRider[]
-  readonly time: Millis | undefined
+  readonly playhead: Playhead | undefined
   readonly showTiles: boolean
   readonly problems: readonly FileProblem[]
 }

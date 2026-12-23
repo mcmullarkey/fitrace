@@ -1,6 +1,8 @@
 /** Holds the loaded rides and settings, and redraws the view when they change. */
 import { positionAt } from '../core/position.ts'
-import { latestStart, type Track } from '../core/track.ts'
+import { nearestIn, timelineOf, type Timeline } from '../core/timeline.ts'
+import type { Track } from '../core/track.ts'
+import type { Millis } from '../core/units.ts'
 import { readCsv, type ReadResult } from '../readers/csv.ts'
 import { createView } from '../view/index.ts'
 import type { FileProblem, Scene } from '../view/scene.ts'
@@ -8,21 +10,25 @@ import type { FileProblem, Scene } from '../view/scene.ts'
 type Rider = { readonly name: string; readonly track: Track }
 type State = {
   readonly riders: readonly Rider[]
+  readonly time: Millis | undefined
   readonly problems: readonly FileProblem[]
   readonly showTiles: boolean
 }
 
-let state: State = { riders: [], problems: [], showTiles: true }
+let state: State = { riders: [], time: undefined, problems: [], showTiles: true }
 
 const render = createView({
   onFiles: (files) => void addFiles(files),
+  onTime: (time) => {
+    update({ ...state, time })
+  },
   onShowTiles: (showTiles) => {
     update({ ...state, showTiles })
   },
 })
 
 function update(next: State): void {
-  state = next
+  state = withTimeInRange(next)
   render(sceneOf(state))
 }
 
@@ -56,13 +62,25 @@ function messagesOf(result: ReadResult): string[] {
   return [...refusal, ...summary, ...rows]
 }
 
-function sceneOf({ riders, problems, showTiles }: State): Scene {
+function withTimeInRange(next: State): State {
+  const timeline = timelineFor(next.riders)
+  if (!timeline) return next
+  return { ...next, time: nearestIn(timeline, next.time ?? timeline.start) }
+}
+
+function timelineFor(riders: readonly Rider[]): Timeline | undefined {
   const [first, ...rest] = riders
-  if (!first) return { riders: [], time: undefined, problems, showTiles }
-  const time = latestStart([first.track, ...rest.map(({ track }) => track)])
+  return first && timelineOf([first.track, ...rest.map(({ track }) => track)])
+}
+
+function sceneOf({ riders, time, problems, showTiles }: State): Scene {
+  const timeline = timelineFor(riders)
+  if (!timeline || time === undefined) {
+    return { riders: [], playhead: undefined, problems, showTiles }
+  }
   return {
     riders: riders.map((rider) => ({ ...rider, position: positionAt(rider.track, time) })),
-    time,
+    playhead: { timeline, time },
     problems,
     showTiles,
   }

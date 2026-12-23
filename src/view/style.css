@@ -37,7 +37,7 @@ ul {
   overflow-wrap: anywhere;
 }
 
-label:has([type='file']) {
+label:has([type='file'], [type='range']):not([hidden]) {
   display: grid;
   gap: 0.25rem;
 }
@@ -51,6 +51,11 @@ label:has([type='file']) {
 
 ::file-selector-button {
   color: #1d2329;
+}
+
+[type='range'] {
+  width: 100%;
+  margin: 0;
 }
 
 [data-tiles] {

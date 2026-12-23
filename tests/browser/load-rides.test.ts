@@ -33,7 +33,7 @@ test('loading two rides shows both paths, and a dot for the one already riding',
   await load('rider-b')
   expect(await rodney('text', '[data-time]')).toBe('2026-06-01 10:00:00 UTC')
   expect(await dotLabels()).toBe('rider-a: Live at 51.5070000, -0.1700000')
-  expect(await rodney('count', 'path')).toBe('2')
+  expect(await rodney('count', '.leaflet-overlay-pane path')).toBe('2')
 })
 
 test('skipped rows are listed with their line and reason', async () => {
