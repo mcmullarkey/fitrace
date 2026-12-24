@@ -20,7 +20,7 @@ export function progressOf(laps: readonly Lap[]): Progress | undefined {
     if (!followsOn) break
     const skipSharedPoint = previousEnd === undefined ? 0 : 1
     passedAt.push(...lap.ms.slice(skipSharedPoint).map((ms) => lap.start + ms))
-    isKnown.push(...lap.isKnown.slice(skipSharedPoint))
+    isKnown.push(...lap.isKnown)
   }
   return passedAt.length > 0 ? { passedAt, isKnown } : undefined
 }

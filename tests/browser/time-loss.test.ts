@@ -46,6 +46,18 @@ test('two riders: the total and the place where the time went are both found', a
   await rodney('screenshot', '-w', '1200', '-h', '900', 'screenshots/time-loss.png')
 })
 
+test('time lost where nothing was recorded is reported as unknown, never as a spot', async () => {
+  const incident = { at: 400, seconds: 60, isRecorded: false, metersOn: 48 }
+  await loadLoops('slow', '2026-06-01T10:00:03Z', { laps: 3, incident })
+  await loadLoops('fast', '2026-06-01T10:00:00Z', { laps: 3 })
+  await openView('Losses')
+  expect((await shown()).spots).toEqual([''])
+  const note = await rodney('js', `document.querySelector('[data-unknown]').textContent`)
+  expect(note).toMatch(/^5[345]\.\d s was lost where a ride left the course or was not recorded\./)
+  await rodney('waitidle')
+  await rodney('screenshot', '-w', '1200', '-h', '900', 'screenshots/unknown.png')
+})
+
 test('dragging across the chart measures that stretch', async () => {
   await loadLoops('slow', '2026-06-01T10:00:03Z', { laps: 3, slow: SLOW_SPOT })
   await loadLoops('fast', '2026-06-01T10:00:00Z', { laps: 3 })

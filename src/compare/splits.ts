@@ -1,4 +1,4 @@
-/** Elapsed time at each course point, and exact time lost between two sets of them. */
+/** Elapsed time at each course point, whether each piece between them is known, and exact time lost. */
 import { millis, type Millis } from '../core/units.ts'
 
 export type Splits = { readonly ms: readonly Millis[]; readonly isKnown: readonly boolean[] }
@@ -33,11 +33,18 @@ export function sectionsOf(mine: Splits, theirs: Splits, count: number): Section
   const last = mine.ms.length - 1
   const boundary = (index: number) => Math.round((last * index) / count)
   return Array.from({ length: count }, (_, index) => {
-    const from = boundary(index)
-    const to = boundary(index + 1)
-    const known = ({ isKnown }: Splits) => isKnown.slice(from, to + 1).every(Boolean)
-    return { from, to, lost: lostBetween(mine, theirs, from, to), isKnown: known(mine) && known(theirs) }
+    return sectionBetween(mine, theirs, boundary(index), boundary(index + 1))
   })
+}
+
+export function sectionBetween(mine: Splits, theirs: Splits, from: number, to: number): Section {
+  const isKnown = [mine, theirs].every((splits) => splits.isKnown.slice(from, to).every(Boolean))
+  return { from, to, lost: lostBetween(mine, theirs, from, to), isKnown }
+}
+
+export function lostInUnknown(mine: Splits, theirs: Splits): Millis {
+  const unknown = sectionsOf(mine, theirs, mine.isKnown.length).filter(({ isKnown }) => !isKnown)
+  return millis(unknown.reduce((total, { lost }) => total + lost, 0))
 }
 
 function at<T>(values: readonly T[], index: number): T {

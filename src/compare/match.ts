@@ -1,8 +1,8 @@
 /** Lines a lap up with the course by place, never by clock (dynamic time warping). */
-import { between, distance, type Fix, type Point } from './path.ts'
+import { closest, distance, type Fix, type Point } from './path.ts'
 import { SAME_PLACE_METERS } from './passes.ts'
 
-export type Match = { readonly ms: readonly number[]; readonly isKnown: readonly boolean[] }
+export type Match = { readonly ms: readonly number[]; readonly isBeside: readonly boolean[] }
 
 const enum Came {
   FromStart,
@@ -20,9 +20,9 @@ export function matchToCourse(course: readonly Fix[], lap: readonly Fix[]): Matc
     const isFirst = index === 0
     const isLast = index === course.length - 1
     latest = isFirst ? 0 : isLast ? end - start : Math.max(latest, nearest.fix.ms - start)
-    return { ms: latest, isKnown: nearest.apart <= SAME_PLACE_METERS && nearest.fix.isRecorded }
+    return { ms: latest, isBeside: nearest.apart <= SAME_PLACE_METERS }
   })
-  return { ms: matched.map(({ ms }) => ms), isKnown: matched.map(({ isKnown }) => isKnown) }
+  return { ms: matched.map(({ ms }) => ms), isBeside: matched.map(({ isBeside }) => isBeside) }
 }
 
 function nearestOnLap(point: Point | undefined, lap: readonly Fix[], candidates: readonly number[]) {
@@ -40,14 +40,6 @@ function nearestOnLap(point: Point | undefined, lap: readonly Fix[], candidates:
 
 function ordered(a: Fix, b: Fix): [Fix, Fix] {
   return a.along <= b.along ? [a, b] : [b, a]
-}
-
-function closest(point: Point, [a, b]: [Fix, Fix]): Fix {
-  const dx = b.x - a.x
-  const dy = b.y - a.y
-  const squared = dx * dx + dy * dy
-  const share = squared === 0 ? 0 : ((point.x - a.x) * dx + (point.y - a.y) * dy) / squared
-  return between(a, b, Math.min(1, Math.max(0, share)))
 }
 
 function cheapestPairs(course: readonly Fix[], lap: readonly Fix[]): number[][] {

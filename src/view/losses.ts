@@ -29,7 +29,7 @@ export function createLosses(container: HTMLElement, { onSpot, onWholeCourse, on
     if (result !== drawn || scene.showAllSpots !== drawnAll) {
       drawn = result
       drawnAll = scene.showAllSpots
-      answer.replaceChildren(headlineOf(result), element('h2', '', titleFor(spots)))
+      answer.replaceChildren(headlineOf(result), ...unknownNote(result), element('h2', '', titleFor(spots, result)))
       list.replaceChildren(...spots.map((spot, index) => element('li', '', spotButton(spot, index + 1, onSpot))))
     }
     isShowingAll = scene.showAllSpots
@@ -42,8 +42,19 @@ export function createLosses(container: HTMLElement, { onSpot, onWholeCourse, on
   }
 }
 
-function titleFor(spots: readonly CourseStretch[]): string {
-  if (spots.length === 0) return 'No 100 m stretch cost more than 1 second.'
+function unknownNote({ lostInUnknown }: ComparisonResult): HTMLElement[] {
+  if (Math.abs(lostInUnknown) < 1_000) return []
+  const amount = `${duration(lostInUnknown)} was ${lostInUnknown < 0 ? 'gained' : 'lost'}`
+  const note = element('p', 'note', `${amount} where a ride left the course or was not recorded. That part is dashed on the map.`)
+  note.dataset['unknown'] = ''
+  return [note]
+}
+
+function titleFor(spots: readonly CourseStretch[], { stretches }: ComparisonResult): string {
+  if (spots.length === 0) {
+    const compared = stretches.every(({ isKnown }) => isKnown) ? '' : ' that can be compared'
+    return `No 100 m stretch${compared} cost more than 1 second.`
+  }
   const cost = duration(millis(spots.reduce((total, { lost }) => total + lost, 0)))
   return spots.length === 1
     ? `One spot cost ${cost}. Click it to look closer.`

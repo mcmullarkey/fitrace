@@ -1,24 +1,34 @@
-/** The stretches that cost the most time, wherever they begin. */
-import { lostBetween, type Section, type Splits } from './splits.ts'
+/** The stretches that cost the most time, wherever they begin, each cut down to where it was lost. */
+import { sectionBetween, type Section, type Splits } from './splits.ts'
 
 const WORTH_SHOWING_MS = 1_000
+const SHARE_KEPT = 0.95
 
 export function costliestSpots(mine: Splits, theirs: Splits, width: number, most: number): Section[] {
-  const starts = Array.from({ length: Math.max(0, mine.ms.length - width) }, (_, from) => from)
-  const windows = starts
-    .map((from) => ({
-      from,
-      to: from + width,
-      lost: lostBetween(mine, theirs, from, from + width),
-      isKnown: [mine, theirs].every(({ isKnown }) => isKnown.slice(from, from + width + 1).every(Boolean)),
-    }))
-    .filter(({ lost, isKnown }) => isKnown && lost >= WORTH_SHOWING_MS)
-    .sort((a, b) => b.lost - a.lost)
-  const spots: Section[] = []
+  const windows = Array.from({ length: Math.max(0, mine.ms.length - width) }, (_, from) => from)
+    .map((from) => sectionBetween(mine, theirs, from, from + width))
+    .filter(isWorthShowing)
+    .sort(costliestFirst)
+  const chosen: Section[] = []
   for (const candidate of windows) {
-    if (spots.length === most) break
-    const overlaps = spots.some(({ from, to }) => candidate.from < to && from < candidate.to)
-    if (!overlaps) spots.push(candidate)
+    if (chosen.length === most) break
+    const overlaps = chosen.some(({ from, to }) => candidate.from < to && from < candidate.to)
+    if (!overlaps) chosen.push(candidate)
   }
-  return spots
+  return chosen.map((spot) => narrowed(mine, theirs, spot)).sort(costliestFirst)
+}
+
+function narrowed(mine: Splits, theirs: Splits, spot: Section): Section {
+  const isEnough = (section: Section) => isWorthShowing(section) && section.lost >= spot.lost * SHARE_KEPT
+  const pointsFrom = (first: number) => Array.from({ length: spot.to - first }, (_, step) => first + step)
+  const late = pointsFrom(spot.from).map((from) => sectionBetween(mine, theirs, from, spot.to)).findLast(isEnough) ?? spot
+  return pointsFrom(late.from).map((before) => sectionBetween(mine, theirs, late.from, before + 1)).find(isEnough) ?? late
+}
+
+function isWorthShowing({ lost, isKnown }: Section): boolean {
+  return isKnown && lost >= WORTH_SHOWING_MS
+}
+
+function costliestFirst(a: Section, b: Section): number {
+  return b.lost - a.lost
 }

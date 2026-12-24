@@ -1,7 +1,7 @@
 /** Which laps can be compared, and what the chosen pair shows. */
 import { courseOf, lapsOf, type Course } from '../compare/course.ts'
 import { liveGaps, progressOf, type LiveGap, type Progress } from '../compare/live-gap.ts'
-import { averageOf, lostBetween, sectionsOf, totalLost, type Section, type Splits } from '../compare/splits.ts'
+import { averageOf, lostBetween, lostInUnknown, sectionBetween, sectionsOf, totalLost, type Section, type Splits } from '../compare/splits.ts'
 import { costliestSpots } from '../compare/spots.ts'
 import type { Ride } from '../core/ride.ts'
 import type { Millis } from '../core/units.ts'
@@ -68,6 +68,7 @@ export function comparisonScene(
       isLoop: course.kind === 'Loop',
       isPerLap: course.kind === 'Loop' && mine.isAverage && theirs.isAverage,
       lost: totalLost(mine.splits, theirs.splits),
+      lostInUnknown: lostInUnknown(mine.splits, theirs.splits),
       meters: Math.round(course.length),
       gap: mine.splits.ms.map((_, to) => lostBetween(mine.splits, theirs.splits, 0, to)),
       stretches: sectionsOf(mine.splits, theirs.splits, Math.min(pieces, COLORED_STRETCHES)).map(stretch),
@@ -80,8 +81,7 @@ export function measure({ course, efforts }: Analysis, pair: Pair, { from, to }:
   const mine = efforts.find(({ id }) => id === pair.mine)?.splits
   const theirs = efforts.find(({ id }) => id === pair.theirs)?.splits
   if (!mine || !theirs) return undefined
-  const isKnown = [mine, theirs].every((splits) => splits.isKnown.slice(from, to + 1).every(Boolean))
-  return stretchOf(course, { from, to, lost: lostBetween(mine, theirs, from, to), isKnown })
+  return stretchOf(course, sectionBetween(mine, theirs, from, to))
 }
 
 export function gapsAt({ progress }: Analysis, riders: readonly Ride[], time: Millis): (LiveGap | undefined)[] {

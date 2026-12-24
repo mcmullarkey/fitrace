@@ -16,6 +16,7 @@ screenshots to `screenshots/`.
 | Unfinished offset | type 7, then `-`, then leave the box | the offset stays 7 and the box shows 7 again |
 | Time lost to another rider | add two generated rides of one loop, where one loses 10 s per lap between 400 and 500 m | the headline says 9.5 to 10.5 s per lap, and the top spot starts within 20 m of 400 m |
 | Time lost to yourself | add two rides from different months, or one ride with several laps | the later ride against the earlier; or the slowest lap against the fastest |
+| Time lost where nothing was recorded | add two generated rides of one loop, one silent for 60 s on each lap while moving 48 m | no spot is listed; the panel says about 54 s was lost in a part dashed on the map |
 | Measure a stretch | drag across the chart from 350 to 550 m, where 10 s is lost | the selection reads 9.5 to 10.9 s; a drag elsewhere reads under 1 s |
 | Return from a spot | click a spot, then "Show whole course" | the map leaves and then returns to showing the whole course |
 | One question per view | open each view in turn | only that view's parts are visible |

@@ -17,6 +17,15 @@ export type LoopRide = {
   readonly standingSeconds?: number
   readonly noiseMeters?: number
   readonly slow?: { readonly from: number; readonly to: number; readonly extraSeconds: number }
+  readonly incident?: Incident
+}
+
+export type Incident = {
+  readonly at: number
+  readonly seconds: number
+  readonly isRecorded: boolean
+  readonly metersOff?: number
+  readonly metersOn?: number
 }
 
 const SPEED = 8
@@ -24,7 +33,7 @@ const outline = traceOutline()
 
 export function loopRide(options: LoopRide): Track {
   const { laps, startMs = 0, startMeters = 0, metersPastFinish = 60 } = options
-  const { backwardsMeters = 0, standingSeconds = 0, noiseMeters = 0, slow } = options
+  const { backwardsMeters = 0, standingSeconds = 0, noiseMeters = 0, slow, incident } = options
   const noise = seededNoise(noiseMeters)
   const finish = laps * LOOP_METERS + metersPastFinish
   const samples = []
@@ -32,6 +41,16 @@ export function loopRide(options: LoopRide): Track {
   for (let i = 0; i < standingSeconds; i += 1, time += 1_000) samples.push(sampleAt(startMeters, time, noise(), noise()))
   for (let along = startMeters; along <= finish; time += 1_000) {
     samples.push(sampleAt(along, time, noise(), noise()))
+    if (incident && reaches(incident.at, along, ride(along, 1, slow))) {
+      const { seconds, isRecorded, metersOff = 0, metersOn = 0 } = incident
+      for (let second = isRecorded ? 1 : seconds; second <= seconds; second += 1) {
+        const off = metersOff * (1 - Math.abs((2 * second) / seconds - 1))
+        const place = second === seconds ? along + metersOn : along
+        samples.push(sampleAt(place, time + second * 1_000, noise(), noise(), off))
+      }
+      time += seconds * 1_000
+      along += metersOn
+    }
     along = ride(along, 1, slow)
   }
   for (let back = 0; back <= backwardsMeters; back += SPEED, time += 1_000) {
@@ -49,6 +68,10 @@ export function toCsv(track: Track): string {
   return ['timestamp,lat,lon', ...rows, ''].join('\n')
 }
 
+function reaches(at: number, from: number, to: number): boolean {
+  return Math.floor((to - at) / LOOP_METERS) > Math.floor((from - at) / LOOP_METERS)
+}
+
 function ride(from: number, seconds: number, slow: LoopRide['slow']): number {
   const TICKS = 100
   let along = from
@@ -61,14 +84,15 @@ function ride(from: number, seconds: number, slow: LoopRide['slow']): number {
   return along
 }
 
-function sampleAt(along: number, time: number, dx = 0, dy = 0) {
+function sampleAt(along: number, time: number, dx = 0, dy = 0, outward = 0) {
   const place = ((along % LOOP_METERS) + LOOP_METERS) % LOOP_METERS
   const { x, y } = outline[Math.round(place * 10) % outline.length] ?? { x: 0, y: 0 }
+  const further = 1 + outward / Math.max(1, Math.hypot(x, y))
   const perMeterEast = E7_PER_METER_NORTH / Math.cos((LAT * Math.PI) / 180)
   return {
     time: millis(time),
-    lat: latE7(Math.round(LAT * 1e7 + (y + dy) * E7_PER_METER_NORTH)),
-    lon: lonE7(Math.round(LON * 1e7 + (x + dx) * perMeterEast)),
+    lat: latE7(Math.round(LAT * 1e7 + (y * further + dy) * E7_PER_METER_NORTH)),
+    lon: lonE7(Math.round(LON * 1e7 + (x * further + dx) * perMeterEast)),
   }
 }
 

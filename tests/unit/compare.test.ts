@@ -121,7 +121,7 @@ const anySplits = (points: number) =>
     .map((steps): Splits => {
       let sum = 0
       const ms = [0, ...steps.map((step) => (sum += step))].map(millis)
-      return { ms, isKnown: ms.map(() => true) }
+      return { ms, isKnown: steps.map((step) => step % 7 !== 0) }
     })
 
 const anyComparison = fc.integer({ min: 1, max: 60 }).chain((points) =>
@@ -156,6 +156,38 @@ test('L1: section losses add up exactly to the total', async () => {
   )
 })
 
+test('L6: sections run from start to finish without gaps, differ by at most one step, and each holds its own loss', async () => {
+  await fc.assert(
+    fc.property(anyComparison, ({ mine, theirs, count }) => {
+      const sections = sectionsOf(mine, theirs, count)
+      expect(sections).toHaveLength(count)
+      expect([0, ...sections.map(({ to }) => to)]).toEqual([...sections.map(({ from }) => from), mine.ms.length - 1])
+      const lengths = sections.map(({ from, to }) => to - from)
+      expect(Math.max(...lengths) - Math.min(...lengths)).toBeLessThanOrEqual(1)
+      for (const { from, to, lost } of sections) {
+        const [a, b] = [mine, theirs].map(({ ms }) => (ms[to] ?? NaN) - (ms[from] ?? NaN))
+        expect(lost).toBe((a ?? NaN) - (b ?? NaN))
+      }
+    }),
+  )
+})
+
+test('L7: a section is known only if both sides are known all the way through', async () => {
+  await fc.assert(
+    fc.property(anyComparison, ({ mine, theirs, count }) => {
+      for (const { from, to, isKnown } of sectionsOf(mine, theirs, count)) {
+        const pieces = [mine, theirs].flatMap((side) => side.isKnown.slice(from, to))
+        expect(isKnown).toBe(!pieces.includes(false))
+      }
+    }),
+  )
+})
+
+test('an average is known only where every lap is', () => {
+  const lap = (...isKnown: boolean[]): Splits => ({ ms: [0, 1, 2, 3].map(millis), isKnown })
+  expect(averageOf([lap(true, true, false), lap(true, false, false)]).isKnown).toEqual([true, false, false])
+})
+
 test('L2: swapping the riders turns every loss into an equal gain', async () => {
   await fc.assert(
     fc.property(anyComparison, ({ mine, theirs, count }) => {
@@ -175,12 +207,13 @@ test('L3: nobody loses time to themselves', async () => {
 })
 
 test('the costliest spots are ranked, do not overlap, and find a loss that straddles blocks', async () => {
-  const straddling = { ms: [0, 0, 0, 5_000, 10_000, 10_000, 10_000].map(millis), isKnown: Array<boolean>(7).fill(true) }
+  const straddling = { ms: [0, 0, 0, 5_000, 10_000, 10_000, 10_000].map(millis), isKnown: Array<boolean>(6).fill(true) }
   const even = { ...straddling, ms: straddling.ms.map(() => millis(0)) }
   expect(costliestSpots(straddling, even, 2, 5)).toEqual([{ from: 2, to: 4, lost: 10_000, isKnown: true }])
   await fc.assert(
     fc.property(anyComparison, ({ mine, theirs, count }) => {
       const spots = costliestSpots(mine, theirs, count, 5)
+      expect(spots.every(({ isKnown }) => isKnown)).toBe(true)
       expect(spots.map(({ lost }) => lost)).toEqual(spots.map(({ lost }) => lost).sort((a, b) => b - a))
       const byPlace = [...spots].sort((a, b) => a.from - b.from)
       byPlace.slice(1).forEach((spot, i) => { expect(spot.from).toBeGreaterThanOrEqual(byPlace[i]?.to ?? 0) })

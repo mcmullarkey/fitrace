@@ -2,8 +2,9 @@
 import type { Track } from '../core/track.ts'
 import { millis, type Millis } from '../core/units.ts'
 import { findLoop } from './loop.ts'
+import { knownPieces } from './known.ts'
 import { matchToCourse } from './match.ts'
-import { evenlySpaced, flatMapAround, lengthOf, pathOf, type FlatMap, type Fix, type Place } from './path.ts'
+import { evenlySpaced, flatMapAround, lengthOf, pathOf, piecesBetween, type FlatMap, type Fix, type Place } from './path.ts'
 import { gateAt, passes, pathBetween, type Gate } from './passes.ts'
 import type { Splits } from './splits.ts'
 
@@ -14,6 +15,7 @@ export type Course = {
   readonly length: number
   readonly places: readonly Place[]
   readonly points: readonly Fix[]
+  readonly pieces: readonly (readonly Fix[])[]
   readonly flatMap: FlatMap
   readonly start: Gate
   readonly finish: Gate
@@ -49,9 +51,9 @@ export function lapsOf(course: Course, track: Track): Lap[] {
   return cuts
     .filter((cut) => Math.abs(lengthOf(cut) / length - 1) <= LENGTH_TOLERANCE)
     .map((cut) => {
-      const { ms, isKnown } = matchToCourse(course.points, evenlySpaced(cut, course.points.length - 1))
+      const match = matchToCourse(course.points, evenlySpaced(cut, course.points.length - 1))
       const start = millis(Math.round(cut[0]?.ms ?? 0))
-      return { start, ms: ms.map((at) => millis(Math.round(at))), isKnown }
+      return { start, ms: match.ms.map((at) => millis(Math.round(at))), isKnown: knownPieces(course.pieces, cut, match) }
     })
 }
 
@@ -79,7 +81,7 @@ function courseAlong(
 ): Course {
   const length = lengthOf(path)
   const points = evenlySpaced(path, piecesFor(length))
-  return { kind, length, points, places: points.map(flatMap.toPlace), flatMap, start, finish }
+  return { kind, length, points, pieces: piecesBetween(points, path), places: points.map(flatMap.toPlace), flatMap, start, finish }
 }
 
 function piecesFor(length: number): number {

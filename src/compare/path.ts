@@ -48,9 +48,11 @@ type Recorded = Omit<Fix, 'along'>
 function recordedPoints(track: Track, toPoint: FlatMap['toPoint']): Recorded[] {
   let previous: Sample = track[0]
   return track.map((sample) => {
-    const isRecorded = !isLongHole(previous, sample)
+    const here = toPoint(sample)
+    const isPause = distance(toPoint(previous), here) <= STANDING_RADIUS_METERS
+    const isRecorded = isPause || !isLongHole(previous, sample)
     previous = sample
-    return { ...toPoint(sample), ms: sample.time, isRecorded }
+    return { ...here, ms: sample.time, isRecorded }
   })
 }
 
@@ -87,6 +89,23 @@ export function between(a: Fix, b: Fix, share: number): Fix {
     along: mix(a.along, b.along),
     isRecorded: b.isRecorded,
   }
+}
+
+export function closest(point: Point, [a, b]: [Fix, Fix]): Fix {
+  const dx = b.x - a.x
+  const dy = b.y - a.y
+  const squared = dx * dx + dy * dy
+  const share = squared === 0 ? 0 : ((point.x - a.x) * dx + (point.y - a.y) * dy) / squared
+  return between(a, b, Math.min(1, Math.max(0, share)))
+}
+
+export function piecesBetween(points: readonly Fix[], path: readonly Fix[]): Fix[][] {
+  let next = 0
+  return points.slice(1).map((end, index) => {
+    const first = next
+    while ((path[next]?.along ?? Infinity) < end.along) next += 1
+    return [points[index] ?? end, ...path.slice(first, next), end]
+  })
 }
 
 export function evenlySpaced(path: readonly Fix[], pieces: number): Fix[] {

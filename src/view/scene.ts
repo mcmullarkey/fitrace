@@ -40,6 +40,7 @@ export type ComparisonResult = {
   readonly theirs: string
   readonly isPerLap: boolean
   readonly lost: Millis
+  readonly lostInUnknown: Millis
   readonly meters: number
   readonly gap: readonly Millis[]
   readonly stretches: readonly CourseStretch[]

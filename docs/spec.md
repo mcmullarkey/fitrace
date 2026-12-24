@@ -90,11 +90,17 @@ Rides are compared by place, not by clock. See
   rider, their slowest lap against their fastest.
 - **Colors:** in Compare laps, the course is orange where time was lost, blue where it was gained
   and grey where it was even.
-- **Costliest spots:** up to five 100 m stretches that do not overlap, each
-  costing at least 1 s, worst first. They can begin anywhere, so a slow corner is
-  never split between two blocks.
-- **Unknown:** a place is unknown if the lap was over 25 m from the course, or not
-  recorded there. Unknown stretches are dashed and never listed as a spot.
+- **Costliest spots:** up to five stretches of at most 100 m that do not overlap,
+  each costing at least 1 s, worst first. They can begin anywhere, so a slow corner
+  is never split between two blocks. Each is cut down to the part that holds at
+  least 95% of its loss, so a stop is listed where it happened.
+- **Known:** a stretch is known only if both laps were recorded, and within 25 m of
+  that part of the course, all the way through it. An average is known only where
+  every lap in it is. See [ADR-0006](adr/0006-known-between-points.md).
+- **Unknown:** unknown stretches are dashed and never listed as a spot. If 1 s or
+  more was lost or gained in them, the panel says how much.
+- **Paused recorder:** a silence that ends within 5 m of where it began counts as a
+  stop there, so its time is known.
 - **Measuring:** typing two distances, or dragging across the time-gap chart,
   outlines that stretch on the map and shows the time lost there.
 - **Live gap:** each rider shows how long ago the leader was at the same place on
@@ -111,6 +117,8 @@ Rides are compared by place, not by clock. See
 | L3 | Comparing a lap with itself shows no loss anywhere. | property tests; Lean planned |
 | L4 | Moving a whole ride in time changes nothing. | unit test |
 | L5 | The live gap at the finish equals the head start plus the time lost on every lap. | unit and browser tests |
+| L6 | Sections run from start to finish without gaps or overlaps, differ in length by at most one course step, and each holds exactly the time lost between its ends. | property tests; Lean planned |
+| L7 | A section is known only if every piece of it is known on both sides. | property tests; Lean planned |
 
 ## Properties
 
@@ -284,6 +292,12 @@ Slice 1's fixed starting time is replaced by the slider in slice 2.
 ## Not covered
 
 - Courses that differ by less than 25 m, such as two lines through one corner.
+- A detour in the first ride loaded, which becomes part of the course. Its first and
+  last 25 m count as on the course for riders who skipped it.
+- A paused recorder whose rider went elsewhere and came back to the same spot. It
+  counts as a stop.
+- On courses over 100 km, whose pieces are longer than 50 m, a part of the course
+  skipped within a single piece.
 - Loops with nearby parallel sections running the same way within 25 m.
 - Lap 1 includes any slow start after the line, so it is not like later laps.
 - Map drawing. The map library is trusted to put a coordinate in the right place.
