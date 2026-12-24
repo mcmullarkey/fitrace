@@ -1,12 +1,13 @@
-/** The time gap around the course. Drag across it to measure any stretch. */
+/** The time gap around the course. In the stretch view, drag across it to pick one. */
 import { element, signedDuration } from './dom.ts'
-import type { ComparisonResult, CourseRange, Scene } from './scene.ts'
+import type { ComparisonResult, Scene } from './scene.ts'
+import type { PickEvents } from './stretch.ts'
 
 const WIDTH = 1_000
 const HEIGHT = 100
 const SVG = 'http://www.w3.org/2000/svg'
 
-export function createChart(card: HTMLElement, onMeasure: (range: CourseRange) => void) {
+export function createChart(card: HTMLElement, { onPick, onPicked }: PickEvents) {
   const svg = document.createElementNS(SVG, 'svg')
   svg.setAttribute('viewBox', `0 0 ${String(WIDTH)} ${String(HEIGHT)}`)
   svg.setAttribute('preserveAspectRatio', 'none')
@@ -14,29 +15,40 @@ export function createChart(card: HTMLElement, onMeasure: (range: CourseRange) =
   svg.role = 'img'
   const finish = element('span', '')
   const total = element('strong', '')
+  const title = element('h2', '', 'Time gap around the course')
+  const note = element('p', 'note')
   card.append(
-    element('h2', '', 'Time gap around the course'),
-    element('p', 'note', 'Where the line climbs, time was being lost. Drag across it to measure a stretch.'),
+    title,
+    note,
     element('div', 'plot', svg, total),
     element('footer', 'axis', element('span', '', 'Start line'), finish),
   )
 
   let pieces = 0
   let anchor: number | undefined
+  let hasPicked = false
+  let isPickable = false
   const pointAt = (event: PointerEvent) => {
     const { left, width } = svg.getBoundingClientRect()
     return Math.round(Math.min(1, Math.max(0, (event.clientX - left) / width)) * pieces)
   }
   svg.addEventListener('pointerdown', (event) => {
-    if (event.button === 0) anchor = pointAt(event)
+    if (event.button === 0 && isPickable) anchor = pointAt(event)
   })
   window.addEventListener('pointermove', (event) => {
     if (anchor === undefined) return
     const here = pointAt(event)
-    if (here !== anchor) onMeasure({ from: Math.min(anchor, here), to: Math.max(anchor, here) })
+    if (here === anchor) return
+    hasPicked = true
+    onPick({ from: Math.min(anchor, here), to: Math.max(anchor, here) })
   })
   for (const ending of ['pointerup', 'pointercancel']) {
-    window.addEventListener(ending, () => { anchor = undefined })
+    window.addEventListener(ending, () => {
+      const wasPicking = hasPicked
+      anchor = undefined
+      hasPicked = false
+      if (wasPicking) onPicked()
+    })
   }
 
   const band = shape('rect', 'band')
@@ -47,8 +59,12 @@ export function createChart(card: HTMLElement, onMeasure: (range: CourseRange) =
   let drawn: ComparisonResult | undefined
   return ({ view, comparison, selection }: Scene) => {
     const result = comparison?.result
-    card.hidden = view !== 'Laps' || !result
+    isPickable = view === 'Stretch'
+    card.hidden = (view !== 'Laps' && !isPickable) || !result
     if (!result) return
+    svg.classList.toggle('pickable', isPickable)
+    title.hidden = isPickable
+    note.textContent = `Where the line climbs, time was being lost.${isPickable ? ' Drag across it to pick a stretch.' : ''}`
     if (result !== drawn) {
       drawn = result
       pieces = result.gap.length - 1

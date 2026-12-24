@@ -239,6 +239,14 @@ input[type='checkbox'] {
   color: var(--gained);
 }
 
+.stretch .headline .who {
+  display: inline;
+}
+
+.stretch .headline strong {
+  font-size: 2.75rem;
+}
+
 .losses h2 {
   margin-top: 1.5rem;
 }
@@ -361,14 +369,112 @@ input[type='number'] {
   font-variant-numeric: tabular-nums;
 }
 
-.range {
-  display: flex;
+.end {
+  display: grid;
+  grid-template-columns: 3rem minmax(0, 1fr) 4.5rem;
   align-items: center;
   gap: 0.5rem;
+  font-variant-numeric: tabular-nums;
 }
 
-.laps > button {
+.end output {
+  text-align: end;
+}
+
+.answer,
+.invitation,
+.breakdown {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.losses .breakdown {
+  padding: 0.5rem 0.5rem 1.25rem;
+}
+
+.losses > button {
   justify-self: start;
+}
+
+.spot .note {
+  display: block;
+}
+
+.verdict {
+  font-weight: 650;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
+}
+
+th {
+  padding-bottom: 0.25rem;
+  color: var(--soft-ink);
+  font-weight: 450;
+  text-align: start;
+}
+
+td {
+  padding: 0.1875rem 0;
+  white-space: nowrap;
+}
+
+th:last-child,
+td:last-child {
+  text-align: end;
+}
+
+.hot {
+  font-weight: 750;
+}
+
+.share {
+  width: 50%;
+}
+
+.share-bar {
+  display: inline-block;
+  height: 0.75rem;
+  margin-inline-end: 0.5rem;
+  border-radius: 0.125rem;
+  vertical-align: baseline;
+}
+
+.hot .share-bar {
+  height: 1.125rem;
+  vertical-align: -0.1875rem;
+}
+
+.map-help {
+  position: absolute;
+  top: 1rem;
+  left: 50%;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 2.75rem;
+  padding: 0.25rem 0.375rem 0.25rem 1rem;
+  border-radius: 0.75rem;
+  background: white;
+  box-shadow: 0 1px 6px rgb(21 25 30 / 35%);
+  font-size: 1rem;
+  white-space: nowrap;
+  cursor: default;
+  translate: -50%;
+}
+
+.map-help > span:not(:has(+ button:not([hidden]))) {
+  padding-inline-end: 0.625rem;
+}
+
+.grab {
+  cursor: crosshair;
+  touch-action: none;
 }
 
 .selection {
@@ -423,9 +529,13 @@ input[type='number'] {
   display: block;
   width: 100%;
   height: 7rem;
+  user-select: none;
+}
+
+.plot svg.pickable {
+  height: 5rem;
   cursor: crosshair;
   touch-action: pan-y;
-  user-select: none;
 }
 
 .plot strong {

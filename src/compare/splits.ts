@@ -30,8 +30,13 @@ export function lostBetween(mine: Splits, theirs: Splits, from: number, to: numb
 }
 
 export function sectionsOf(mine: Splits, theirs: Splits, count: number): Section[] {
-  const last = mine.ms.length - 1
-  const boundary = (index: number) => Math.round((last * index) / count)
+  return sectionsWithin(mine, theirs, { from: 0, to: mine.ms.length - 1 }, count)
+}
+
+type Range = { readonly from: number; readonly to: number }
+
+export function sectionsWithin(mine: Splits, theirs: Splits, { from, to }: Range, count: number): Section[] {
+  const boundary = (index: number) => from + Math.round(((to - from) * index) / count)
   return Array.from({ length: count }, (_, index) => {
     return sectionBetween(mine, theirs, boundary(index), boundary(index + 1))
   })

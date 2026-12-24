@@ -11,7 +11,7 @@ export type ExpectedRider = { name: string; track: Track; offsetSeconds: number 
 
 export async function screensAt(times: readonly Millis[]): Promise<string[]> {
   const visit = `((times) => {
-    const slider = document.querySelector('[type=range]')
+    const slider = document.querySelector('[aria-label="Race time"]')
     return times.map((time) => {
       slider.value = String(time)
       slider.dispatchEvent(new Event('input', { bubbles: true }))

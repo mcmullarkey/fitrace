@@ -41,7 +41,7 @@ test('typing +5 s shows that rider 5 s later at every slider position, and moves
   await typeOffset('rider-b', '5')
   const riders = [await readRider('rider-a', 0), await readRider('rider-b', 5)]
   const times = everySecondShuffled(utc('2026-06-01T10:00:00Z'), utc('2026-06-01T10:01:10Z'))
-  expect(await rodney('js', `document.querySelector('[type=range]').max`)).toBe(String(Math.max(...times)))
+  expect(await rodney('js', `document.querySelector('[aria-label="Race time"]').max`)).toBe(String(Math.max(...times)))
   expect(await screensAt(times)).toEqual(times.map((time) => expectedScreen(riders, time)))
 })
 
@@ -74,7 +74,7 @@ test('one click returns to the suggestion', async () => {
 test('an unfinished entry changes nothing, and leaving the box restores the offset in use', async () => {
   await typeOffset('rider-a', '7')
   await typeOffset('rider-a', '-')
-  expect(await rodney('js', `document.querySelector('[type=range]').min`)).toBe(String(utc('2026-06-01T10:00:07Z')))
+  expect(await rodney('js', `document.querySelector('[aria-label="Race time"]').min`)).toBe(String(utc('2026-06-01T10:00:07Z')))
   await rodney('js', `document.querySelector('${box('rider-a')}').blur()`)
   expect(await offsetShown('rider-a')).toBe('7')
 })

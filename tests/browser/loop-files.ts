@@ -30,6 +30,6 @@ export async function loadBytes(fileName: string, content: string | Uint8Array):
   await rodney('waitstable')
 }
 
-export async function openView(name: 'Losses' | 'Replay' | 'Laps'): Promise<void> {
+export async function openView(name: 'Replay' | 'Losses' | 'Stretch' | 'Laps'): Promise<void> {
   await rodney('click', `[data-view="${name}"]`)
 }

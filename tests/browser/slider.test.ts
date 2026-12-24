@@ -37,12 +37,12 @@ test('dragging the slider moves both dots to the same selected time', async () =
 })
 
 test('the slider spans the earliest start to the latest finish in 1 s steps', async () => {
-  const range = `(({ min, max, step, value }) => [min, max, step, value].join(' '))(document.querySelector('[type=range]'))`
+  const range = `(({ min, max, step, value }) => [min, max, step, value].join(' '))(document.querySelector('[aria-label="Race time"]'))`
   expect(await rodney('js', range)).toBe([FIRST, LAST, 1000, FIRST].join(' '))
 })
 
 test('the slider explains how to move one second at a time', async () => {
-  const hint = `document.getElementById(document.querySelector('[type=range]').getAttribute('aria-describedby') ?? '')?.innerText ?? ''`
+  const hint = `document.getElementById(document.querySelector('[aria-label="Race time"]').getAttribute('aria-describedby') ?? '')?.innerText ?? ''`
   expect(await rodney('js', hint)).toBe('Click the slider dot, then press ← or → to move 1 second.')
 })
 

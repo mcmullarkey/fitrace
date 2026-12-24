@@ -27,7 +27,8 @@ const PARTS = {
   spots: '[data-spot]',
   numbers: '[data-spot-marker]',
   clock: '[data-clock]',
-  slider: '[type=range]',
+  slider: '[aria-label="Race time"]',
+  ends: '[aria-label$="of the stretch"]',
   dots: '[data-dot]',
   pickers: 'select',
   chart: '[data-chart]',
@@ -47,6 +48,8 @@ test('each view shows only what its question needs', async () => {
   await loadTwoRiders()
   await openView('Replay')
   expect(await visibleParts()).toBe('clock slider dots')
+  await openView('Stretch')
+  expect(await visibleParts()).toBe('ends chart')
   await openView('Laps')
   expect(await visibleParts()).toBe('headline pickers chart')
   await openView('Losses')
@@ -72,21 +75,21 @@ test('rides that cannot be compared can still be replayed, and the reason is giv
   expect(await rodney('js', `document.querySelector('[data-view=Losses]').checkVisibility()`)).toBe('false')
 })
 
-test('a stretch can be measured by typing, without dragging', async () => {
+test('a stretch can be picked with the arrow keys alone', async () => {
   await loadTwoRiders()
-  await openView('Laps')
-  const type = (label: string, meters: number) =>
+  await openView('Stretch')
+  const move = (end: string, meters: number) =>
     rodney(
       'js',
       `(() => {
-        const box = document.querySelector('[aria-label="${label}"]')
-        box.value = '${String(meters)}'
-        box.dispatchEvent(new Event('change', { bubbles: true }))
+        const slider = document.querySelector('[aria-label="${end} of the stretch"]')
+        slider.value = String(Math.round((${String(meters)} / 1200) * Number(slider.max)))
+        for (const type of ['input', 'change']) slider.dispatchEvent(new Event(type, { bubbles: true }))
       })()`,
     )
-  await type('Measure from, in meters', 350)
-  await type('Measure to, in meters', 550)
-  expect(await rodney('text', '[data-selection]')).toMatch(/^3[45]\d–5[45]\d m \+(9\.[5-9]|10\.\d) s$/)
+  await move('Start', 350)
+  await move('End', 550)
+  expect(await rodney('attr', '[data-selection]', 'data-selection')).toMatch(/^3[45]\d–5[45]\d m \+(9\.[5-9]|10\.\d) s$/)
 })
 
 test('removing all rides returns to the first screen', async () => {
@@ -137,7 +140,7 @@ const READABILITY_PROBLEMS = `(() => {
 test('every view is readable: text from 16 px, controls from 44 px, contrast from 4.5', async () => {
   expect(await rodney('js', READABILITY_PROBLEMS)).toBe('')
   await loadTwoRiders()
-  for (const view of ['Losses', 'Replay', 'Laps'] as const) {
+  for (const view of ['Losses', 'Replay', 'Stretch', 'Laps'] as const) {
     await openView(view)
     await rodney('waitidle')
     await rodney('screenshot', '-w', '1440', '-h', '860', `screenshots/view-${view}.png`)

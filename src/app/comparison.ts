@@ -1,11 +1,12 @@
 /** Which laps can be compared, and what the chosen pair shows. */
+import { partsOf } from '../compare/breakdown.ts'
 import { courseOf, lapsOf, type Course } from '../compare/course.ts'
 import { liveGaps, progressOf, type LiveGap, type Progress } from '../compare/live-gap.ts'
 import { averageOf, lostBetween, lostInUnknown, sectionBetween, sectionsOf, totalLost, type Section, type Splits } from '../compare/splits.ts'
 import { costliestSpots } from '../compare/spots.ts'
 import type { Ride } from '../core/ride.ts'
-import type { Millis } from '../core/units.ts'
-import type { ComparisonScene, CourseRange, CourseStretch, Pair } from '../view/scene.ts'
+import { millis, type Millis } from '../core/units.ts'
+import type { ComparisonScene, CourseRange, CourseStretch, HotSpot, Pair } from '../view/scene.ts'
 
 type NamedRide = Ride & { readonly name: string }
 
@@ -26,6 +27,7 @@ export type Analysis = {
 }
 
 const SPOT_METERS = 100
+const SMALLEST_PART_METERS = 10
 const MOST_SPOTS = 5
 const COLORED_STRETCHES = 40
 
@@ -70,18 +72,21 @@ export function comparisonScene(
       lost: totalLost(mine.splits, theirs.splits),
       lostInUnknown: lostInUnknown(mine.splits, theirs.splits),
       meters: Math.round(course.length),
+      course: course.places,
       gap: mine.splits.ms.map((_, to) => lostBetween(mine.splits, theirs.splits, 0, to)),
       stretches: sectionsOf(mine.splits, theirs.splits, Math.min(pieces, COLORED_STRETCHES)).map(stretch),
-      spots: costliestSpots(mine.splits, theirs.splits, Math.max(1, width), MOST_SPOTS).map(stretch),
+      spots: costliestSpots(mine.splits, theirs.splits, Math.max(1, width), MOST_SPOTS).map((spot) =>
+        hotSpotOf(course, mine.splits, theirs.splits, spot),
+      ),
     },
   }
 }
 
-export function measure({ course, efforts }: Analysis, pair: Pair, { from, to }: CourseRange): CourseStretch | undefined {
+export function measure({ course, efforts }: Analysis, pair: Pair, { from, to }: CourseRange): HotSpot | undefined {
   const mine = efforts.find(({ id }) => id === pair.mine)?.splits
   const theirs = efforts.find(({ id }) => id === pair.theirs)?.splits
   if (!mine || !theirs) return undefined
-  return stretchOf(course, sectionBetween(mine, theirs, from, to))
+  return hotSpotOf(course, mine, theirs, sectionBetween(mine, theirs, from, to))
 }
 
 export function gapsAt({ progress }: Analysis, riders: readonly Ride[], time: Millis): (LiveGap | undefined)[] {
@@ -91,11 +96,19 @@ export function gapsAt({ progress }: Analysis, riders: readonly Ride[], time: Mi
   )
 }
 
+function hotSpotOf(course: Course, mine: Splits, theirs: Splits, section: Section): HotSpot {
+  const smallest = Math.ceil((SMALLEST_PART_METERS / course.length) * (course.points.length - 1))
+  const parts = partsOf(mine, theirs, section, smallest)
+  return { ...stretchOf(course, section), parts: parts.map((part) => ({ ...part, ...stretchOf(course, part) })) }
+}
+
 function stretchOf(course: Course, section: Section): CourseStretch {
+  const meters = ((section.to - section.from) / (course.points.length - 1)) * course.length
   return {
     ...section,
     fromMeters: metersAt(course, section.from),
     toMeters: metersAt(course, section.to),
+    msPer100m: millis(Math.round((section.lost / meters) * 100)),
     path: course.places.slice(section.from, section.to + 1),
   }
 }

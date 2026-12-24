@@ -6,7 +6,7 @@ import { ridePositionAt, suggestOffset, type Ride, type Suggestion } from '../co
 import { nearestIn, timelineOf, type Timeline } from '../core/timeline.ts'
 import { seconds, type Millis } from '../core/units.ts'
 import { createView } from '../view/index.ts'
-import type { ComparisonScene, CourseStretch, FileProblem, Pair, Scene, ViewName } from '../view/scene.ts'
+import type { ComparisonScene, FileProblem, HotSpot, Pair, Scene, ViewName } from '../view/scene.ts'
 
 type Rider = Ride & {
   readonly file: string
@@ -20,7 +20,7 @@ type State = {
   readonly showTiles: boolean
   readonly analysis: Analysis | undefined
   readonly comparison: ComparisonScene | undefined
-  readonly selection: CourseStretch | undefined
+  readonly selection: HotSpot | undefined
   readonly view: ViewName
   readonly showAllSpots: boolean
 }

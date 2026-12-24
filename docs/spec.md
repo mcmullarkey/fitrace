@@ -17,7 +17,8 @@ Related: [rider status diagram](state-diagram.md),
 2. See each ride's path on a map, with one colored dot per rider.
 3. Drag a slider to choose the time. Every dot shows that same time.
 4. Set each rider's offset in whole seconds, starting from a suggested value.
-5. See where on the course one ride or lap lost time to another.
+5. See where on the course one ride or lap lost time to another, and pick any
+   stretch to see how much was lost there and in which part of it.
 6. Turn off street map tiles.
 
 Not in v1: play button, statistics, accounts, a server, or saved sessions.
@@ -88,7 +89,7 @@ Rides are compared by place, not by clock. See
 - **Choices:** a rider's average lap, or any single lap.
 - **Default:** the first rider against the second, both on average. With one
   rider, their slowest lap against their fastest.
-- **Colors:** in Compare laps, the course is orange where time was lost, blue where it was gained
+- **Colors:** in Pick a stretch and Compare laps, the course is orange where time was lost, blue where it was gained
   and grey where it was even.
 - **Costliest spots:** up to five stretches of at most 100 m that do not overlap,
   each costing at least 1 s, worst first. They can begin anywhere, so a slow corner
@@ -101,8 +102,19 @@ Rides are compared by place, not by clock. See
   more was lost or gained in them, the panel says how much.
 - **Paused recorder:** a silence that ends within 5 m of where it began counts as a
   stop there, so its time is known.
-- **Measuring:** typing two distances, or dragging across the time-gap chart,
-  outlines that stretch on the map and shows the time lost there.
+- **Picking a stretch:** drag along the course on the map, drag across the time-gap
+  chart, or move the Start and End sliders. The map zooms in on release. A drag
+  stops at the start line.
+- **Parts:** a spot or picked stretch is split into at most 8 parts of equal length,
+  at least 10 m each. Each shows its share of the loss and its loss per 100 m.
+  Shares are whole percentages of the time lost in the parts that lost time, and add
+  up to 100. If the stretch gained time overall, they are shares of the gain.
+- **Parts that stand out:** those that lost at least 1.5 times as much per meter as
+  the stretch on average, and at least 0.5 s more than an even share. If there are
+  none, the loss is called fairly even.
+- **On the map:** parts are thicker and darker the more they lost per meter compared
+  with that stretch's average, so color alone is never needed. Thickness compares
+  parts of one stretch, not one spot with another.
 - **Live gap:** each rider shows how long ago the leader was at the same place on
   the same lap. The leader is the rider furthest along. There is no gap before the
   start line, after a missing lap, or where the place is unknown.
@@ -119,6 +131,7 @@ Rides are compared by place, not by clock. See
 | L5 | The live gap at the finish equals the head start plus the time lost on every lap. | unit and browser tests |
 | L6 | Sections run from start to finish without gaps or overlaps, differ in length by at most one course step, and each holds exactly the time lost between its ends. | property tests; Lean planned |
 | L7 | A section is known only if every piece of it is known on both sides. | property tests; Lean planned |
+| L8 | Parts cover their stretch exactly, their losses add up to its loss, and their shares add up to 100%. | property tests |
 
 ## Properties
 
@@ -190,18 +203,22 @@ Each view answers one question and shows nothing else.
 | View | Question | Panel | Map |
 |---|---|---|---|
 | Replay | how did the race unfold? | clock and live gaps, with the slider below | each ride's path and dot |
-| Where I lost time | where did the time go? | the total, and the 3 costliest spots, or up to 5 on request | grey course, with only the listed spots colored and numbered |
-| Compare laps | how do any two laps differ? | lap pickers and measuring boxes, with the time-gap chart below | the course colored by time lost or gained |
+| Where I lost time | where did the time go? | the total, and the 3 costliest spots, or up to 5 on request; a clicked spot shows its parts | grey course, with only the listed spots colored and numbered |
+| Pick a stretch | what happened in this bit? | the time lost there and its parts, with the time-gap chart below | the course colored by time lost or gained, and the picked stretch by its parts |
+| Compare laps | how do any two laps differ? | lap pickers, with the time-gap chart below | the course colored by time lost or gained |
 
 - Replay opens first, and adding a ride keeps the current view. If rides cannot be
   compared, only Replay is offered, with the reason. For a one-way course, "Compare laps" reads "Compare
   rides".
 - Settings holds the street map switch, rider timing and removing all rides.
-- Clicking a spot zooms in and outlines it. "Show whole course" returns.
+- Clicking a spot zooms in as far as it fits and outlines it. A double-click zooms the
+  map in four times closer, and a label on the map says so in every view. "Show whole
+  course" appears on the map once part of the course is out of sight.
+- The laps chosen in Compare laps are also used by the two views before it.
 - Text is at least 16 px, controls are at least 44 px tall, and text contrast is
   at least 4.5 to 1. Map attribution is exempt. A browser test checks every view.
-- Nothing requires dragging: stretches can be typed, and the slider takes arrow
-  keys.
+- Nothing requires dragging: every slider takes arrow keys, including the two
+  that pick a stretch.
 
 ## Screen behavior
 
@@ -283,7 +300,7 @@ examples; only then write prose.
 | 3 | drag into a hole or past a finish | no dot in the hole, a faded dot after the finish, and paths that break at holes |
 | 4 | add a second ride, then type an offset of 5 | a suggested offset with its reason, then that rider reaching every point 5 s later |
 | 5 | load two rides of the same loop | the time lost per lap, the course colored by it, and the costliest spots |
-| 6 | open the app | three single-purpose views, a race clock, live gaps and a measurable time-gap chart |
+| 6 | open the app | four single-purpose views, a race clock, live gaps and a measurable time-gap chart |
 | 6b | click "Walk me through them" | one spot at a time, with both riders' speeds in mph; then guided loading, which asks for your ride and what to compare it with |
 | 7 | run `npm run prove` | P2–P4 proven, and Lean and TypeScript agree; L1–L3 later |
 
@@ -291,6 +308,9 @@ Slice 1's fixed starting time is replaced by the slider in slice 2.
 
 ## Not covered
 
+- A single picked stretch that crosses the start line.
+- GPS error inside short parts. A few meters of error can move tenths of a second
+  between neighboring parts, more so for single laps than for averages.
 - Courses that differ by less than 25 m, such as two lines through one corner.
 - A detour in the first ride loaded, which becomes part of the course. Its first and
   last 25 m count as on the course for riders who skipped it.

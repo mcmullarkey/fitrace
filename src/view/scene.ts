@@ -20,7 +20,9 @@ export type SceneRider = {
 
 export type FileProblem = { readonly file: string; readonly message: string; readonly isSerious: boolean }
 
-export type ViewName = 'Losses' | 'Replay' | 'Laps'
+export type ViewName = 'Replay' | 'Losses' | 'Stretch' | 'Laps'
+
+export type Place = { readonly lat: LatE7; readonly lon: LonE7 }
 
 export type Pair = { readonly mine: string; readonly theirs: string }
 
@@ -31,8 +33,17 @@ export type CourseStretch = CourseRange & {
   readonly toMeters: number
   readonly lost: Millis
   readonly isKnown: boolean
-  readonly path: readonly { readonly lat: LatE7; readonly lon: LonE7 }[]
+  readonly msPer100m: Millis
+  readonly path: readonly Place[]
 }
+
+export type StretchPart = CourseStretch & {
+  readonly share: number
+  readonly intensity: number
+  readonly isHot: boolean
+}
+
+export type HotSpot = CourseStretch & { readonly parts: readonly StretchPart[] }
 
 export type ComparisonResult = {
   readonly pair: Pair
@@ -44,7 +55,8 @@ export type ComparisonResult = {
   readonly meters: number
   readonly gap: readonly Millis[]
   readonly stretches: readonly CourseStretch[]
-  readonly spots: readonly CourseStretch[]
+  readonly spots: readonly HotSpot[]
+  readonly course: readonly Place[]
   readonly isLoop: boolean
 }
 
@@ -60,7 +72,7 @@ export type Scene = {
   readonly riders: readonly SceneRider[]
   readonly playhead: Playhead | undefined
   readonly comparison: ComparisonScene | undefined
-  readonly selection: CourseStretch | undefined
+  readonly selection: HotSpot | undefined
   readonly showTiles: boolean
   readonly view: ViewName
   readonly showAllSpots: boolean
@@ -79,7 +91,7 @@ export function initialOf(name: string): string {
 
 const FIRST_SPOTS = 3
 
-export function shownSpots({ comparison, showAllSpots }: Scene): readonly CourseStretch[] {
+export function shownSpots({ comparison, showAllSpots }: Scene): readonly HotSpot[] {
   const spots = comparison?.result?.spots ?? []
   return showAllSpots ? spots : spots.slice(0, FIRST_SPOTS)
 }

@@ -16,10 +16,11 @@ export function createTopBar(container: HTMLElement, { onView, onAddRides, onSet
   }
   const losses = tab('Losses', 'Where I lost time')
   const replay = tab('Replay', 'Replay')
+  const stretch = tab('Stretch', 'Pick a stretch')
   const laps = tab('Laps', 'Compare laps')
   const settings = button('secondary', onSettings, 'Settings')
   settings.dataset['settings'] = ''
-  const views = element('nav', 'views', replay, losses, laps)
+  const views = element('nav', 'views', replay, losses, stretch, laps)
   views.ariaLabel = 'Views'
   container.append(
     element('span', 'brand', 'fitrace'),
@@ -29,9 +30,10 @@ export function createTopBar(container: HTMLElement, { onView, onAddRides, onSet
   return ({ riders, view, comparison }: Scene) => {
     container.hidden = riders.length === 0
     losses.hidden = !comparison?.result
+    stretch.hidden = !comparison?.result
     laps.hidden = !comparison?.result
     laps.textContent = comparison?.result?.isLoop === false ? 'Compare rides' : 'Compare laps'
-    for (const each of [losses, replay, laps]) {
+    for (const each of [replay, losses, stretch, laps]) {
       if (each.dataset['view'] === view) each.setAttribute('aria-current', 'page')
       else each.removeAttribute('aria-current')
     }

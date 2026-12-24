@@ -22,7 +22,7 @@ function riderCAfter(seconds: number): Promise<string> {
   return rodney(
     'js',
     `(() => {
-      const slider = document.querySelector('[type=range]')
+      const slider = document.querySelector('[aria-label="Race time"]')
       slider.value = String(Number(slider.min) + ${String(seconds * 1000)})
       slider.dispatchEvent(new Event('input', { bubbles: true }))
       const dot = [...document.querySelectorAll('[data-dot]')].find((dot) => dot.ariaLabel.startsWith('rider-c'))
