@@ -656,7 +656,7 @@ h3 {
 @media (width < 56rem) {
   body {
     height: auto;
-    grid-template: auto 45dvh auto auto / 1fr;
+    grid-template: auto 50svh auto auto / minmax(0, 1fr);
   }
 
   .bar {
@@ -669,11 +669,73 @@ h3 {
     flex-wrap: wrap;
   }
 
-  .panel {
+  .brand {
+    margin-inline-end: auto;
+  }
+
+  .bar .actions {
+    flex-wrap: nowrap;
+    gap: 0.5rem;
+  }
+
+  .bar button {
+    padding-inline: 0.75rem;
+  }
+
+  .dock {
     grid-row: 3;
+    padding-block: 0.5rem;
+  }
+
+  .panel {
+    grid-row: 4;
+  }
+
+  .map-help {
+    max-width: calc(100% - 1rem);
+    white-space: normal;
   }
 
   .empty .panel {
     grid-row: 1;
+  }
+}
+
+@media (pointer: coarse) {
+  .key-hint,
+  .map-help > span,
+  .map-help:has(> button[hidden]) {
+    display: none;
+  }
+
+  .map-help {
+    padding-inline-start: 0.375rem;
+  }
+}
+
+@media (width < 40rem) {
+  .bar {
+    gap: 0.375rem;
+    padding-block: 0.375rem;
+  }
+
+  .views {
+    order: 1;
+    flex: 1 0 100%;
+  }
+}
+
+@media (width < 56rem) and (height < 26rem) {
+  body {
+    grid-template-rows: auto 44svh auto auto;
+  }
+
+  .bar,
+  .dock {
+    padding-block: 0.25rem;
+  }
+
+  .bar {
+    row-gap: 0.25rem;
   }
 }

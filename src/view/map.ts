@@ -12,6 +12,7 @@ import type { PickEvents } from './stretch.ts'
 
 const BADGE_SIZE = 32
 const FRAME_MARGIN = 48
+const FRAME_MARGIN_SHARE = 0.07
 const CLOSEST_ZOOM = 21
 const CLOSEST_TILES = 19
 const ZOOM_PER_DOUBLE_CLICK = 2
@@ -45,10 +46,17 @@ export function createMap(container: HTMLElement, events: MapEvents): RideMap {
 
   const zoomTo = (path: readonly Place[]) => {
     if (path.length === 0) return
-    const padding: [number, number] = [FRAME_MARGIN, FRAME_MARGIN]
+    const margin = Math.min(FRAME_MARGIN, Math.min(container.clientWidth, container.clientHeight) * FRAME_MARGIN_SHARE)
+    const padding: [number, number] = [margin, margin]
     map.fitBounds(latLngBounds(path.map(toLatLng)), { padding, animate: false, maxZoom: CLOSEST_ZOOM })
   }
-  const showEverything = () => { zoomTo(everything) }
+  let isFramed = false
+  const showEverything = () => {
+    zoomTo(everything)
+    isFramed = true
+  }
+  map.on('dragstart zoomstart', () => { isFramed = false })
+  map.on('resize', () => { if (isFramed) showEverything() })
   const showHelp = createMapHelp(container, () => {
     events.onWholeCourse()
     showEverything()

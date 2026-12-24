@@ -23,6 +23,7 @@ screenshots to `screenshots/`.
 | Pick past the start line | drag backward over the start line | the stretch stops at 0 m |
 | Move the map while picking | drag away from the course | the map moves and nothing is picked |
 | Parts of a spot | click a spot that includes a stop | its parts appear, and the one with the stop is thickest and darkest on the map |
+| Phone | open at 390 × 664, 360 × 560 and, turned sideways, 750 × 340 with touch, and add two rides | the whole map and the slider under it are on screen together, and nothing scrolls sideways |
 | Double-click to zoom | double-click the map in each view | the map zooms in, and "Show whole course" returns |
 | Return from a spot | click a spot, then "Show whole course" | the map leaves and then returns to showing the whole course |
 | One question per view | open each view in turn | only that view's parts are visible |

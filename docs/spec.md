@@ -217,6 +217,11 @@ Each view answers one question and shows nothing else.
 - The laps chosen in Compare laps are also used by the two views before it.
 - Text is at least 16 px, controls are at least 44 px tall, and text contrast is
   at least 4.5 to 1. Map attribution is exempt. A browser test checks every view.
+- On a narrow screen the slider sits directly under the map, and both fit on screen
+  together. Touch screens leave out keyboard and double-click hints, and offer every
+  file, because some phones hide file types they do not know.
+- When the window changes size or a phone is turned, a map showing the whole course
+  still shows all of it.
 - Nothing requires dragging: every slider takes arrow keys, including the two
   that pick a stretch.
 

@@ -49,7 +49,7 @@ export function createSlider(container: HTMLElement, onTime: (time: Millis) => v
   slider.ariaLabel = 'Race time'
   slider.addEventListener('input', () => { onTime(millis(slider.valueAsNumber)) })
   const keys = [element('kbd', '', '←'), ' or ', element('kbd', '', '→')]
-  const hint = element('p', 'note', 'Click the slider dot, then press ', ...keys, ' to move 1 second.')
+  const hint = element('p', 'note key-hint', 'Click the slider dot, then press ', ...keys, ' to move 1 second.')
   hint.id = 'slider-hint'
   slider.setAttribute('aria-describedby', hint.id)
   container.append(slider, hint)

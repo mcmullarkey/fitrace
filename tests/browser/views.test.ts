@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, expect, test } from 'vitest'
-import { load, rodney, startApp } from './browser.ts'
-import { loadLoops, openView, SLOW_SPOT } from './loop-files.ts'
+import { load, onPhone, rodney, startApp } from './browser.ts'
+import { loadLoops, loopCsv, openView, SLOW_SPOT } from './loop-files.ts'
 
 let app: Awaited<ReturnType<typeof startApp>>
 
@@ -90,6 +90,46 @@ test('a stretch can be picked with the arrow keys alone', async () => {
   await move('Start', 350)
   await move('End', 550)
   expect(await rodney('attr', '[data-selection]', 'data-selection')).toMatch(/^3[45]\d–5[45]\d m \+(9\.[5-9]|10\.\d) s$/)
+})
+
+test('on a phone, the whole map and the slider are on screen together', async () => {
+  const layout = `(() => {
+    const box = (selector) => document.querySelector(selector).getBoundingClientRect()
+    const [map, slider] = [box('.map'), box('[aria-label="Race time"]')]
+    const isFramed = [...document.querySelectorAll('.leaflet-overlay-pane path')].every((path) => {
+      const drawn = path.getBoundingClientRect()
+      return drawn.left >= map.left && drawn.right <= map.right && drawn.top >= map.top && drawn.bottom <= map.bottom
+    })
+    return [
+      map.top >= 0 && slider.bottom <= innerHeight, slider.top - map.bottom < 40 && slider.top >= map.bottom,
+      isFramed, document.documentElement.scrollWidth <= innerWidth,
+    ].join(' ')
+  })()`
+  const addRides = `(() => {
+    const picked = new DataTransfer()
+    for (const [name, csv] of ${JSON.stringify([['slow.csv', loopCsv({ laps: 3, slow: SLOW_SPOT })], ['fast.csv', loopCsv({ laps: 3 })]])}) {
+      picked.items.add(new File([csv], name))
+    }
+    const input = document.querySelector('input[type=file]')
+    input.files = picked.files
+    return new Promise((done) => {
+      new MutationObserver(() => { if (document.querySelector('[data-dot]')) done() }).observe(document.body, { childList: true, subtree: true })
+      input.dispatchEvent(new Event('change', { bubbles: true }))
+    })
+  })()`
+  await onPhone(app.url, async ({ js, resize, screenshot }) => {
+    expect(await js(`document.querySelector('input[type=file]').accept`)).toBe('')
+    await js(addRides)
+    expect(await js(layout)).toBe('true true true true')
+    expect(await js(`document.querySelector('.map-help').checkVisibility()`)).toBe(false)
+    await screenshot('screenshots/phone.png')
+    for (const [width, height] of [[360, 560], [750, 340]] as const) {
+      await resize(width, height)
+      expect(await js(layout)).toBe('true true true true')
+    }
+    const shareOfMap = `document.querySelector('.leaflet-overlay-pane path').getBoundingClientRect().height / document.querySelector('.map').clientHeight`
+    expect(await js(shareOfMap)).toBeGreaterThan(0.6)
+  })
 })
 
 test('removing all rides returns to the first screen', async () => {

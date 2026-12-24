@@ -8,7 +8,7 @@ export type OnFiles = (files: readonly File[]) => void
 export function createPicker(onFiles: OnFiles): { input: HTMLInputElement; pick: () => void } {
   const input = element('input', 'visually-hidden')
   input.type = 'file'
-  input.accept = '.fit,.csv,text/csv'
+  if (!matchMedia('(pointer: coarse)').matches) input.accept = '.fit,.csv,text/csv'
   input.multiple = true
   input.tabIndex = -1
   input.ariaLabel = 'Ride files'

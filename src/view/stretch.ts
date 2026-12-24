@@ -12,7 +12,7 @@ export type PickEvents = {
 export function createStretch(container: HTMLElement, { onPick, onPicked }: PickEvents) {
   const answer = element('div', 'answer')
   const [start, end] = [endSlider('Start'), endSlider('End')]
-  const keys = element('p', 'note', 'Click a dot, then press ', element('kbd', '', '←'), ' or ', element('kbd', '', '→'), ' for fine control.')
+  const keys = element('p', 'note key-hint', 'Click a dot, then press ', element('kbd', '', '←'), ' or ', element('kbd', '', '→'), ' for fine control.')
   container.append(answer, element('div', 'ends', start.row, end.row, keys))
 
   start.slider.addEventListener('input', () => {

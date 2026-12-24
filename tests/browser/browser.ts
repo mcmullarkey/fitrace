@@ -1,6 +1,6 @@
 /** Drives the production build in a real Chrome through the rodney CLI. */
 import { execFile, spawn } from 'node:child_process'
-import { mkdir, readFile } from 'node:fs/promises'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { promisify } from 'node:util'
 import { build, preview } from 'vite'
 
@@ -56,28 +56,92 @@ export async function doubleClick(spot: Spot): Promise<void> {
 
 type MouseStep = readonly [type: 'mouseMoved' | 'mousePressed' | 'mouseReleased', spot: Spot, clickCount: number]
 
+export type Phone = {
+  readonly js: (expression: string) => Promise<unknown>
+  readonly resize: (width: number, height: number) => Promise<void>
+  readonly screenshot: (path: string) => Promise<void>
+}
+
+export async function onPhone(url: string, use: (phone: Phone) => Promise<void>): Promise<void> {
+  const chrome = await connectToPage()
+  const js = async (expression: string) => {
+    const answer = await chrome.send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true })
+    return valueIn(valueIn(answer, 'result'), 'value')
+  }
+  const resize = async (width: number, height: number) => {
+    await chrome.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 2, mobile: true })
+    await js('new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))')
+  }
+  try {
+    await resize(390, 664)
+    await chrome.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 })
+    await chrome.send('Page.enable', {})
+    const loaded = chrome.next((message) => valueIn(message, 'method') === 'Page.loadEventFired')
+    await chrome.send('Page.navigate', { url })
+    await loaded
+    await use({
+      js,
+      resize,
+      screenshot: async (path) => {
+        const image = await chrome.send('Page.captureScreenshot', { format: 'png' })
+        await writeFile(path, Buffer.from(textIn(image, 'data'), 'base64'))
+      },
+    })
+  } finally {
+    await chrome.send('Emulation.setTouchEmulationEnabled', { enabled: false })
+    await chrome.send('Emulation.clearDeviceMetricsOverride', {})
+    chrome.close()
+  }
+}
+
 async function mouse(steps: readonly MouseStep[]): Promise<void> {
+  const chrome = await connectToPage()
+  for (const [type, [x, y], clickCount] of steps) {
+    const buttons = clickCount > 0 && type !== 'mouseReleased' ? 1 : 0
+    await chrome.send('Input.dispatchMouseEvent', { type, x, y, clickCount, button: 'left', buttons })
+  }
+  chrome.close()
+}
+
+async function connectToPage() {
   const state: unknown = JSON.parse(await readFile('.rodney/state.json', 'utf8'))
   const debugUrl = textIn(state, 'debug_url')
   const pages: unknown = await (await fetch(`http://${new URL(debugUrl).host}/json`)).json()
   if (!Array.isArray(pages)) throw new Error('Chrome did not list its pages')
   const socket = new WebSocket(textIn(pages.find((page) => textIn(page, 'type') === 'page'), 'webSocketDebuggerUrl'))
-  await once(socket, 'open')
-  for (const [id, [type, [x, y], clickCount]] of steps.entries()) {
-    const params = { type, x, y, clickCount, button: 'left', buttons: clickCount > 0 && type !== 'mouseReleased' ? 1 : 0 }
-    const answered = once(socket, 'message')
-    socket.send(JSON.stringify({ id, method: 'Input.dispatchMouseEvent', params }))
-    await answered
+  await new Promise((resolve) => { socket.addEventListener('open', resolve, { once: true }) })
+  let lastId = 0
+  const next = (isWanted: (message: unknown) => boolean) =>
+    new Promise<unknown>((resolve) => {
+      const listen = ({ data }: MessageEvent) => {
+        const message: unknown = JSON.parse(String(data))
+        if (!isWanted(message)) return
+        socket.removeEventListener('message', listen)
+        resolve(message)
+      }
+      socket.addEventListener('message', listen)
+    })
+  return {
+    next,
+    send: async (method: string, params: Record<string, unknown>) => {
+      const id = (lastId += 1)
+      const answered = next((message) => valueIn(message, 'id') === id)
+      socket.send(JSON.stringify({ id, method, params }))
+      const answer = await answered
+      const error = valueIn(answer, 'error')
+      if (error !== undefined) throw new Error(`${method}: ${JSON.stringify(error)}`)
+      return valueIn(answer, 'result')
+    },
+    close: () => { socket.close() },
   }
-  socket.close()
 }
 
-function once(socket: WebSocket, event: 'open' | 'message'): Promise<void> {
-  return new Promise((resolve) => { socket.addEventListener(event, () => { resolve() }, { once: true }) })
+function valueIn(record: unknown, key: string): unknown {
+  return typeof record === 'object' && record !== null ? Reflect.get(record, key) : undefined
 }
 
 function textIn(record: unknown, key: string): string {
-  const value: unknown = typeof record === 'object' && record !== null ? Reflect.get(record, key) : undefined
+  const value = valueIn(record, key)
   if (typeof value !== 'string') throw new Error(`expected ${key}`)
   return value
 }

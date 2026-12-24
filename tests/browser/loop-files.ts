@@ -18,6 +18,10 @@ export async function loadFitLoops(name: string, startUtc: string, ride: LoopRid
   await loadBytes(`${name}.fit`, toFit(noisyLoops(startUtc, ride)))
 }
 
+export function loopCsv(ride: LoopRide): string {
+  return toCsv(noisyLoops('2026-06-01T10:00:00Z', ride))
+}
+
 export function noisyLoops(startUtc: string, ride: LoopRide): Track {
   return loopRide({ noiseMeters: 1.5, ...ride, startMs: utc(startUtc) })
 }
