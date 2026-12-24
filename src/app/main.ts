@@ -2,7 +2,8 @@
 import { analyze, comparisonScene, gapsAt, measure, type Analysis } from './comparison.ts'
 import { shortNames } from './names.ts'
 import { readFile, type LoadedFile } from './read-file.ts'
-import { ridePositionAt, suggestOffset, type Ride, type Suggestion } from '../core/ride.ts'
+import { unbrokenStretches } from '../core/position.ts'
+import { linesUntil, ridePositionAt, suggestOffset, type Ride, type Suggestion } from '../core/ride.ts'
 import { nearestIn, timelineOf, type Timeline } from '../core/timeline.ts'
 import { seconds, type Millis } from '../core/units.ts'
 import { createView } from '../view/index.ts'
@@ -36,6 +37,8 @@ const NO_RIDES: State = {
   view: 'Replay',
   showAllSpots: false,
 }
+
+const DRAWS_AS_RIDDEN = new URLSearchParams(location.search).has('draw')
 
 let state = NO_RIDES
 
@@ -120,6 +123,7 @@ function sceneOf(current: State): Scene {
     riders: riders.map((rider, index) => ({
       ...rider,
       position: ridePositionAt(rider, time),
+      lines: DRAWS_AS_RIDDEN ? linesUntil(rider, time) : unbrokenStretches(rider.track),
       gap: gaps[index],
       suggestion: rider.suggestion && { ...rider.suggestion, reference: riders[0]?.name ?? '' },
     })),
@@ -127,7 +131,7 @@ function sceneOf(current: State): Scene {
 }
 
 function shared({ comparison, selection, problems, showTiles, view, showAllSpots }: State) {
-  return { comparison, selection, problems, showTiles, view, showAllSpots }
+  return { drawsAsRidden: DRAWS_AS_RIDDEN, comparison, selection, problems, showTiles, view, showAllSpots }
 }
 
 update(state)

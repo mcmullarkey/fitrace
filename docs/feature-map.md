@@ -8,6 +8,7 @@ screenshots to `screenshots/`.
 |---|---|---|
 | Load rides | add `rider-a.csv`, then `rider-b.csv` | two paths; the time is 10:00:00 UTC, when only rider-a has started, so one dot |
 | Slider | visit all 66 positions in shuffled order | at each one, the time shown and both dots match `positionAt` |
+| Draw as ridden | open the site with `?draw`, then move the slider | each path grows with its rider; without `?draw`, whole paths show from the start |
 | Long holes | add `rider-c.csv`, which has a 5 s and a 6 s hole | its path breaks only at the 6 s hole; inside it there is no dot and the legend says "No data" |
 | Finish | move the slider past a rider's last sample | a faded dot stays there and the legend says "Finished" |
 | Offset | type 5 in rider-b's offset box, then visit all 71 slider positions | rider-b is 5 s later at each one, and rider-a is unchanged |

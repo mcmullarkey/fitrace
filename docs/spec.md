@@ -236,6 +236,8 @@ Each view answers one question and shows nothing else.
 - A solid dot is drawn only when the rider is `Live`. A `Finished` rider keeps a
   faded dot at the last sample. `NotStarted` and `Gap` have no dot. The legend
   always states the status in words.
+- Opening the site with `?draw` at the end of its address draws each path only as far
+  as the rider has got, in a bolder line. Nothing else changes.
 - Path lines break at holes of more than 5,000 ms. A lone sample between two such
   holes has no line.
 

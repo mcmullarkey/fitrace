@@ -2,7 +2,7 @@
 import { divIcon, latLngBounds, layerGroup, map as leafletMap, marker, polyline, tileLayer } from 'leaflet'
 import type { LatLngTuple, LayerGroup, Marker } from 'leaflet'
 import 'leaflet/dist/leaflet.css'
-import { unbrokenStretches, type Position } from '../core/position.ts'
+import type { Position } from '../core/position.ts'
 import { formatDegrees, toDegrees } from '../core/units.ts'
 import { COURSE_COLOR, heatColor, heatOf, lossColor, UNKNOWN_COLOR } from './loss-color.ts'
 import { createMapHelp } from './map-help.ts'
@@ -89,7 +89,7 @@ function drawView(scene: Scene, layer: LayerGroup): void {
       drawSpots(shownSpots(scene), scene.selection, layer)
       break
     case 'Replay':
-      drawRiders(scene.riders, layer)
+      drawRiders(scene, layer)
       break
     case 'Stretch':
     case 'Laps': {
@@ -148,9 +148,10 @@ function drawLabel(
   return marker(toLatLng(place), { icon, interactive: false, keyboard: false }).addTo(layer).getElement()
 }
 
-function drawRiders(riders: readonly SceneRider[], layer: LayerGroup): void {
+function drawRiders({ riders, drawsAsRidden }: Scene, layer: LayerGroup): void {
+  const style = drawsAsRidden ? { weight: 6, opacity: 0.9 } : { weight: 3, opacity: 0.35 }
   riders.forEach((rider, index) => {
-    polyline(pathOf(rider), { color: colorOf(index), weight: 3, opacity: 0.35 }).addTo(layer)
+    polyline(rider.lines.map((line) => line.map(toLatLng)), { color: colorOf(index), ...style }).addTo(layer)
   })
   riders.forEach((rider, index) => {
     const place = dotPlace(rider.position)
@@ -182,10 +183,6 @@ function describeDot(dot: Marker, { name, position }: SceneRider, place: Place, 
   element.textContent = initialOf(name)
   element.role = 'img'
   element.ariaLabel = `${name}: ${position.status} at ${formatDegrees(place.lat)}, ${formatDegrees(place.lon)}`
-}
-
-function pathOf({ track }: SceneRider): LatLngTuple[][] {
-  return unbrokenStretches(track).map((stretch) => stretch.map(toLatLng))
 }
 
 function toLatLng({ lat, lon }: Place): LatLngTuple {

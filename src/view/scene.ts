@@ -13,6 +13,7 @@ export type SceneRider = {
   readonly name: string
   readonly track: Track
   readonly position: Position
+  readonly lines: readonly (readonly Place[])[]
   readonly offset: Seconds
   readonly suggestion: NamedSuggestion | undefined
   readonly gap: LiveGap | undefined
@@ -74,6 +75,7 @@ export type Scene = {
   readonly comparison: ComparisonScene | undefined
   readonly selection: HotSpot | undefined
   readonly showTiles: boolean
+  readonly drawsAsRidden: boolean
   readonly view: ViewName
   readonly showAllSpots: boolean
   readonly problems: readonly FileProblem[]

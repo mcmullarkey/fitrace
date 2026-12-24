@@ -1,7 +1,7 @@
 import * as fc from 'fast-check'
 import { expect, test } from 'vitest'
 import { positionAt } from '../../src/core/position.ts'
-import { ridePositionAt, suggestOffset } from '../../src/core/ride.ts'
+import { linesUntil, ridePositionAt, suggestOffset } from '../../src/core/ride.ts'
 import { isTrack } from '../../src/core/track.ts'
 import { millis, parseSeconds, seconds } from '../../src/core/units.ts'
 import { anyTrack, track } from './tracks.ts'
@@ -23,6 +23,16 @@ test('P5: an offset is the same as recording every sample that much later', asyn
       expect(shown).toEqual(positionAt(later, millis(ms)))
     }),
   )
+})
+
+test('drawing as ridden shows only what was ridden so far, up to the rider', () => {
+  const ride = { track: track([0, 0, 0], [2, 20, 20], [10, 50, 50], [12, 70, 70]), offset: seconds(5) }
+  const drawn = (atSeconds: number) => linesUntil(ride, millis(atSeconds * 1_000)).map((line) => line.map(({ lat }) => Number(lat)))
+  expect(drawn(4)).toEqual([])
+  expect(drawn(6)).toEqual([[0, 10]])
+  expect(drawn(11)).toEqual([[0, 20]])
+  expect(drawn(16)).toEqual([[0, 20], [50, 60]])
+  expect(drawn(99)).toEqual([[0, 20], [50, 70]])
 })
 
 test.each([

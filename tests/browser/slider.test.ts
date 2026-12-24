@@ -36,6 +36,24 @@ test('dragging the slider moves both dots to the same selected time', async () =
   await rodney('screenshot', '-w', '1200', '-h', '800', 'screenshots/slice-2-slider.png')
 })
 
+test('only the ?draw link hides the path ahead of each rider', async () => {
+  const drawnLength = `[...document.querySelectorAll('.leaflet-overlay-pane path')].reduce((sum, path) => sum + path.getTotalLength(), 0)`
+  const lengthAt = async (time: string) => {
+    await screensAt([utc(time)])
+    return Number(await rodney('js', drawnLength))
+  }
+  const whole = await lengthAt('2026-06-01T10:01:05Z')
+  expect(await lengthAt('2026-06-01T10:00:20Z')).toBe(whole)
+  await rodney('open', `${app.url}?draw`)
+  await rodney('waitload')
+  for (const rider of RIDERS) await load(rider)
+  expect(await lengthAt('2026-06-01T10:00:00Z')).toBeLessThan(whole / 10)
+  const partial = await lengthAt('2026-06-01T10:00:20Z')
+  expect(partial).toBeGreaterThan(0)
+  expect(partial).toBeLessThan(whole / 2)
+  expect(Math.abs((await lengthAt('2026-06-01T10:01:05Z')) - whole)).toBeLessThan(2)
+})
+
 test('the slider spans the earliest start to the latest finish in 1 s steps', async () => {
   const range = `(({ min, max, step, value }) => [min, max, step, value].join(' '))(document.querySelector('[aria-label="Race time"]'))`
   expect(await rodney('js', range)).toBe([FIRST, LAST, 1000, FIRST].join(' '))
